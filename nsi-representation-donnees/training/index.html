@@ -1,0 +1,1244 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>NSI · Représentation des données · QCM</title>
+<meta name="description" content="QCM chronométré NSI Première sur la représentation des données : binaire, hexadécimal, entiers relatifs (complément à 2), nombres à virgule, flottants IEEE-754, ASCII et Unicode, fonctions Python.">
+<style>
+:root{
+  --bg:#f6f7fb;--surface:#ffffff;--text:#1c1f2b;--muted:#5b6275;--line:#dfe3ee;
+  --accent:#3f4fd8;--accent-ink:#ffffff;--accent-soft:#e8eaff;
+  --ok:#14773c;--ok-soft:#e3f6ea;--bad:#b4232a;--bad-soft:#fdecec;--warn:#9a5b00;
+  --radius:14px;
+  --math:"Cambria Math","STIX Two Math","Latin Modern Math",Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12141c;--surface:#1b1e29;--text:#eceef6;--muted:#a1a8bd;--line:#2c3144;
+    --accent:#8c97ff;--accent-ink:#10122a;--accent-soft:#252a4d;
+    --ok:#5fd18a;--ok-soft:#173424;--bad:#ff8a8f;--bad-soft:#3a1d20;--warn:#f1b560}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.brand{font:inherit;font-weight:700;background:none;border:0;color:var(--text);cursor:pointer;padding:8px 0;text-align:left}
+.brand span{color:var(--accent)}
+main{padding:20px 0 48px}
+h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0 .5rem}
+h2{font-size:1.15rem;margin:1.6rem 0 .6rem}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+h1:focus,h2:focus,#qPrompt:focus{outline:none}
+.lead{color:var(--muted);margin:0 0 1rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:10px 16px;border-radius:12px;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.confirm{color:var(--warn);border-color:var(--warn)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:.9rem}
+.btn.big{width:100%;font-size:1.1rem;min-height:52px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+details.card summary{cursor:pointer;font-weight:600}
+details.card[open] summary{margin-bottom:10px}
+details.card ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+details.card li{margin:.25rem 0}
+.mode-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:600px){.mode-grid{grid-template-columns:1fr 1fr}}
+.mode{position:relative;display:block;cursor:pointer}
+.mode input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.mbody{display:block;height:100%;background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.mbody strong{display:block}
+.mbody small{display:block;color:var(--muted)}
+.mbody em{display:block;font-style:normal;color:var(--muted);font-size:.85rem;margin-top:4px}
+.mode input:checked + .mbody{border-color:var(--accent);background:var(--accent-soft)}
+.mode input:focus-visible + .mbody{outline:3px solid var(--accent);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:block;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 16px;font-weight:600;min-height:44px;line-height:26px}
+.seg input:checked + span{border-color:var(--accent);background:var(--accent-soft)}
+.seg input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+.hint{color:var(--muted);font-size:.9rem;margin:.5rem 0 0}
+.quizbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.badge{display:inline-block;background:var(--accent-soft);border-radius:999px;padding:2px 10px;font-size:.85rem;margin-left:6px}
+.timers{display:flex;gap:14px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.timer.over{color:var(--warn);font-weight:700}
+.pbar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:14px}
+.pbar>div{height:100%;background:var(--accent);width:0;transition:width .25s}
+.prompt{margin:0 0 14px;font-size:1.05rem}
+.math{font-family:var(--math);font-size:1.35em;white-space:nowrap}
+.bits{display:block;font-family:var(--mono);font-size:1rem;margin:10px 0 2px;word-break:break-all}
+.bits i{font-style:normal;color:var(--accent);font-weight:700}
+code.py{font-family:var(--mono);font-size:.95em;background:var(--accent-soft);border-radius:6px;padding:1px 6px;white-space:nowrap}
+pre.col{font:14px/1.45 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;overflow-x:auto;margin:8px 0}
+.choices{display:grid;gap:10px;margin-bottom:10px}
+.choice{font-family:var(--math);font-size:1.2rem;text-align:left;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);cursor:pointer;min-height:48px}
+.choice.mono{font-family:var(--mono);font-size:1rem;word-break:break-word}
+.choice.txt{font-family:inherit;font-size:1rem}
+.choice:hover:not(:disabled){border-color:var(--accent)}
+.choice:disabled{cursor:default;color:var(--text)}
+.choice.right{border-color:var(--ok);background:var(--ok-soft)}
+.choice.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.ltr{display:inline-block;min-width:1.4em;opacity:.6;font-family:system-ui,sans-serif;font-size:.85rem;font-weight:700;margin-right:8px}
+.fb{margin-top:14px;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.fb.ok{background:var(--ok-soft);border-color:var(--ok)}
+.fb.bad{background:var(--bad-soft);border-color:var(--bad)}
+.fb p{margin:0 0 6px}
+.explain{margin:8px 0 12px;font-size:.97rem}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.85rem}
+.err{margin:10px 0}
+.err .math{font-size:1.2em}
+.err details{margin-top:6px}
+.err summary{cursor:pointer;color:var(--accent);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.95rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-weight:600;font-size:.85rem}
+tr:last-child td{border-bottom:0}
+.tablewrap{overflow-x:auto}
+table.mini{width:auto;font-family:var(--mono);font-size:.85rem;margin:.4rem 0 .8rem}
+table.mini th,table.mini td{padding:3px 9px}
+.note{color:var(--muted);font-size:.85rem;margin-top:28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <button class="brand" id="brandBtn" type="button">NSI · Représentation des données <span>· QCM</span></button>
+  <button class="btn small" id="progBtn" type="button">Ma progression</button>
+</div></header>
+
+<main class="wrap">
+<noscript><p class="card">Cette page a besoin de JavaScript pour générer les questions.</p></noscript>
+
+<!-- ACCUEIL -->
+<section id="home" aria-labelledby="homeTitle">
+  <h1 id="homeTitle">Représentation des données : QCM chronométré</h1>
+  <p class="lead">Types et valeurs de base (NSI Première) : binaire, hexadécimal, entiers relatifs, nombres à virgule, flottants, caractères. Une seule réponse correcte à chaque question. Chaque erreur est corrigée avec la méthode, puis ajoutée à ton carnet pour être retravaillée plus tard.</p>
+
+  <details class="card" id="memo">
+    <summary>Rappels : formules et astuces</summary>
+    <ul>
+      <li><strong>Base N</strong> : N chiffres, de 0 à N − 1. Le chiffre de rang k (rang 0 à droite) pèse N<sup>k</sup>. Exemple : (1011)<sub>2</sub> = 1×2³ + 0×2² + 1×2¹ + 1×2⁰ = 11.</li>
+      <li><strong>Décimal → binaire</strong> : divisions successives par 2, on lit les restes <strong>de bas en haut</strong> (le dernier reste est le bit de poids fort). Vérification : <code class="py">bin(77)</code> donne <code class="py">'0b1001101'</code>.</li>
+      <li><strong>Hexadécimal</strong> : chiffres 0 à 9 puis A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. <strong>1 chiffre hexa = 4 bits</strong> : on regroupe les bits par 4 en partant de la <strong>droite</strong> (on complète à gauche par des zéros). Décimal → hexa : divisions par 16.
+        <div class="tablewrap"><table class="mini"><tr><th>déc.</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td></tr><tr><th>bin.</th><td>0000</td><td>0001</td><td>0010</td><td>0011</td><td>0100</td><td>0101</td><td>0110</td><td>0111</td><td>1000</td><td>1001</td><td>1010</td><td>1011</td><td>1100</td><td>1101</td><td>1110</td><td>1111</td></tr><tr><th>hexa</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>A</td><td>B</td><td>C</td><td>D</td><td>E</td><td>F</td></tr></table></div></li>
+      <li><strong>Capacité</strong> : sur n bits, 2<sup>n</sup> mots différents, donc les entiers naturels de 0 à 2<sup>n</sup> − 1. Un octet = 8 bits : 0 à 255. Pour coder N, il faut le plus petit k tel que N ≤ 2<sup>k</sup> − 1 (64 = 1000000 demande 7 bits).</li>
+      <li><strong>Addition binaire</strong> : 0 + 0 = 0 ; 0 + 1 = 1 ; 1 + 1 = 0 retenue 1. Sur n bits, on ne garde que les n bits de poids faible : l’addition se fait <strong>modulo 2<sup>n</sup></strong> (dépassement de capacité, ou overflow).</li>
+      <li><strong>Complément à 2</strong> (entiers relatifs sur n bits) : pour −k, on écrit k en binaire, on inverse tous les bits (complément à 1), puis on ajoute 1. Astuce : de droite à gauche, on garde les 0 et le premier 1, puis on inverse tout ce qui est à gauche. Le bit de poids fort donne le signe (1 = négatif). Valeurs possibles : de <strong>−2<sup>n−1</sup></strong> à <strong>2<sup>n−1</sup> − 1</strong> (8 bits : −128 à 127). Le mot x représente x − 2<sup>n</sup> s’il commence par 1.</li>
+      <li><strong>Nombres à virgule</strong> : après la virgule, les rangs valent 2⁻¹ = 0,5 ; 2⁻² = 0,25 ; 2⁻³ = 0,125… Décimal → binaire : partie entière par divisions, partie fractionnaire par <strong>multiplications par 2</strong> (on note la partie entière à chaque fois). Un nombre <strong>dyadique</strong> a/2<sup>n</sup> a un développement fini ; 0,1 n’en a pas (0,1 + 0,1 + 0,1 = 0.30000000000000004 en Python).</li>
+      <li><strong>Flottants IEEE-754</strong> : (−1)<sup>s</sup> × 1,m × 2<sup>E</sup>. Simple précision (32 bits) : 1 bit de signe, 8 bits d’exposant (stocké <strong>E + 127</strong>), 23 bits de mantisse (le « 1, » avant la virgule n’est pas stocké). Double précision (64 bits) : 1 + 11 (décalage 1023) + 52.</li>
+      <li><strong>ASCII</strong> : 7 bits, 128 caractères, pas de lettres accentuées. Espace = 32 ; chiffres 48 à 57 (le chiffre « 7 » a le code 55, pas 7) ; majuscules 65 à 90 ; minuscules 97 à 122. Majuscule → minuscule : on ajoute 32 (un seul bit change). ISO 8859 : 8 bits, 256 caractères. <strong>Unicode</strong> : un numéro (point de code) par caractère ; <strong>UTF-8</strong> : 1 à 4 octets, identique à l’ASCII pour les 128 premiers caractères.</li>
+      <li><strong>Python</strong> : <code class="py">bin(n)</code> et <code class="py">hex(n)</code> renvoient des <strong>chaînes</strong> (<code class="py">'0b101'</code>, <code class="py">'0x2d'</code> en minuscules) ; <code class="py">int('101', 2)</code> convertit en entier ; <code class="py">0b101</code> et <code class="py">0x2d</code> sont des entiers ; <code class="py">ord('a')</code> donne 97 ; <code class="py">chr(65)</code> donne <code class="py">'A'</code>.</li>
+      <li><strong>Pièges classiques</strong> : lire les restes dans le mauvais sens ; regrouper les bits par 4 depuis la gauche ; oublier le « + 1 » du complément à 2 ; confondre 2<sup>n</sup> et 2<sup>n</sup> − 1 ; oublier le décalage 127 de l’exposant ; prendre le code du chiffre « 7 » pour 7.</li>
+    </ul>
+  </details>
+
+  <h2>1. Choisis un entraînement</h2>
+  <div class="mode-grid" id="modeGrid" role="radiogroup" aria-label="Type d’entraînement"></div>
+
+  <h2>2. Niveau</h2>
+  <div class="seg" role="radiogroup" aria-label="Niveau" id="levelSeg">
+    <label><input type="radio" name="level" value="facile"><span>Facile</span></label>
+    <label><input type="radio" name="level" value="moyen"><span>Moyen</span></label>
+    <label><input type="radio" name="level" value="difficile"><span>Difficile</span></label>
+  </div>
+  <p class="hint" id="levelHint"></p>
+
+  <h2>3. Nombre de questions</h2>
+  <div class="seg" role="radiogroup" aria-label="Nombre de questions" id="lenSeg">
+    <label><input type="radio" name="len" value="5"><span>5</span></label>
+    <label><input type="radio" name="len" value="10"><span>10</span></label>
+    <label><input type="radio" name="len" value="15"><span>15</span></label>
+  </div>
+
+  <h2>4. Chrono</h2>
+  <div class="seg" role="radiogroup" aria-label="Chrono" id="timedSeg">
+    <label><input type="radio" name="timed" value="1"><span>Avec chrono</span></label>
+    <label><input type="radio" name="timed" value="0"><span>Sans chrono</span></label>
+  </div>
+  <p class="hint">Sans chrono, rien n’est minuté : prends le temps de poser les calculs.</p>
+
+  <div class="row">
+    <button class="btn primary big" id="startBtn" type="button">Commencer la série</button>
+  </div>
+  <div class="row">
+    <button class="btn" id="bookBtn" type="button">Carnet d’erreurs</button>
+  </div>
+  <p class="hint">Le carnet regroupe les questions ratées. Une question réussie depuis le carnet en sort.</p>
+  <p class="note" id="storeNote" hidden>Ce navigateur bloque l’enregistrement local : l’historique et le carnet seront perdus à la fermeture de la page.</p>
+  <p class="note">Page statique : aucune donnée n’est envoyée nulle part. L’historique et le carnet restent dans ce navigateur, sur cet appareil. Au clavier, les touches 1 à 4 (ou A à D) choisissent une réponse, Entrée passe à la question suivante.</p>
+</section>
+
+<!-- QUESTIONS -->
+<section id="quiz" hidden aria-label="Série en cours">
+  <div class="quizbar">
+    <div><strong id="qNum"></strong><span class="badge" id="qMode"></span></div>
+    <div class="timers" id="timers" aria-hidden="true"><span>Total <b id="tTotal">0:00</b></span><span id="tQ" class="timer">0 s</span></div>
+    <button class="btn ghost small" id="quitBtn" type="button">Quitter</button>
+  </div>
+  <div class="pbar" aria-hidden="true"><div id="pfill"></div></div>
+  <div class="card">
+    <div class="prompt" id="qPrompt"></div>
+    <div id="qChoices" class="choices" role="group" aria-label="Réponses possibles"></div>
+    <div id="feedback" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- BILAN -->
+<section id="results" hidden aria-labelledby="resTitle">
+  <h2 id="resTitle">Bilan de la série</h2>
+  <div class="stats" id="resStats"></div>
+  <p id="resMsg" class="lead"></p>
+  <div id="resErrors"></div>
+  <div class="row" id="resActions"></div>
+</section>
+
+<!-- PROGRESSION -->
+<section id="progress" hidden aria-labelledby="progTitle">
+  <h2 id="progTitle">Ma progression</h2>
+  <div id="progBody"></div>
+  <div class="row">
+    <button class="btn" id="progHome" type="button">Retour</button>
+    <button class="btn ghost" id="progReset" type="button">Effacer l’historique</button>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+
+/* ==LOGIC-START== */
+const MINUS='−',NB='\u202f';
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=arr[i];arr[i]=arr[j];arr[j]=t;}return arr;}
+function grpInt(s){return s.replace(/\B(?=(\d{3})+(?!\d))/g,NB);}
+function fmtInt(n){return (n<0?MINUS:'')+grpInt(String(Math.abs(n)));}
+function fmtDec(x){const p=String(Math.abs(x)).split('.');return (x<0?MINUS:'')+grpInt(p[0])+(p[1]?','+p[1]:'');}
+function clean(x){return Number(x.toFixed(10));}
+
+/* Binaire */
+function toBin(n,w){let s=n.toString(2);while(s.length<(w||0))s='0'+s;return s;}
+function rev(s){return s.split('').reverse().join('');}
+function grp(s){const o=[];for(let i=s.length;i>0;i-=4)o.unshift(s.slice(Math.max(0,i-4),i));return o.join(' ');}
+function flip(s,i){return s.slice(0,i)+(s.charAt(i)==='1'?'0':'1')+s.slice(i+1);}
+function bitlen(n){return n<=0?1:n.toString(2).length;}
+function gb(n,w){return grp(toBin(n,w));}
+function sub(x,b){return x+'<sub>'+b+'</sub>';}
+function pw(k){return '2<sup>'+(k<0?MINUS+(-k):k)+'</sup>';}
+function bm(s,b){return '<span class="math">'+s+'<sub>'+b+'</sub></span>';}
+const HX='0123456789ABCDEF';
+function hexOf(n,w){let s=n.toString(16).toUpperCase();while(s.length<(w||0))s='0'+s;return s;}
+function sgn(w,n){return w>=Math.pow(2,n-1)?w-Math.pow(2,n):w;}
+function commaBin(ip,fracStr){return toBin(ip)+','+fracStr;}
+
+/* Addition posée (retenues, a, b, somme sur n + 1 bits) */
+function colAdd(a,b,n){
+  const A=toBin(a,n),B=toBin(b,n),co=[];
+  let carry=0,res='';
+  for(let i=0;i<=n;i++)co.push(' ');
+  for(let i=n-1;i>=0;i--){const t=+A.charAt(i)+ +B.charAt(i)+carry;res=(t&1)+res;carry=t>>1;if(carry)co[i]='1';}
+  const full=carry+res,da=[' '].concat(A.split('')),db=[' '].concat(B.split('')),dr=full.split('');
+  return '<pre class="col">retenues  '+co.join(' ')+'\na         '+da.join(' ')+'\n+ b       '+db.join(' ')+'\nsomme     '+dr.join(' ')+'</pre>';
+}
+
+/* Construit 4 propositions : la bonne, puis 3 erreurs plausibles (tirées au hasard parmi cands, complétées par fill). */
+function mkOpts(correct,cands,fill){
+  const opts=[correct];
+  const pool=shuffle(cands.filter(function(s){return typeof s==='string';}));
+  for(let i=0;i<pool.length&&opts.length<4;i++){if(opts.indexOf(pool[i])<0)opts.push(pool[i]);}
+  for(let t=0;t<300&&opts.length<4;t++){const s=fill();if(typeof s==='string'&&opts.indexOf(s)<0)opts.push(s);}
+  shuffle(opts);
+  return {opts:opts,correct:opts.indexOf(correct)};
+}
+/* Nombres : on retire la bonne valeur, les doublons et les valeurs impossibles, puis on formate. */
+function numCands(vals,ok,f,min){
+  const seen={},out=[];
+  vals.forEach(function(v){
+    if(typeof v!=='number'||!isFinite(v)||v===ok||(min!==undefined&&v<min))return;
+    const s=f(v);if(seen[s])return;seen[s]=1;out.push(s);
+  });
+  return out;
+}
+
+const LEVELS={
+  facile:{label:'Facile',desc:'Petites valeurs : 4 bits, un ou deux chiffres hexadécimaux, une seule étape de calcul.'},
+  moyen:{label:'Moyen',desc:'Octets, hexadécimal sur 2 chiffres, complément à 2 sur 8 bits, nombres à virgule, exposant des flottants.'},
+  difficile:{label:'Difficile',desc:'Dépassements de capacité, nombres sur 10 bits ou plus, regroupements par 4 en partant de la droite, flottants IEEE-754 complets, pièges sur les signes et les zéros initiaux.'}
+};
+Object.keys(LEVELS).forEach(function(k){LEVELS[k].key=k;});
+
+const QCM={
+  choices:function(q){return q.opts;},
+  solve:function(q){return {choice:q.correct};},
+  check:function(q,ans){return ans.choice===q.correct;},
+  answer:function(q){return esc(q.opts[q.correct]);}
+};
+function mode(def){return Object.assign({},QCM,def);}
+
+const MODE_KEYS=['bin2dec','dec2bin','hex','capacite','addition','relatif','virgule','ieee','ascii','python','cours'];
+const MODES={
+
+  /* ---------- Binaire → décimal ---------- */
+  bin2dec:mode({
+    label:'Binaire → décimal',desc:'Lire la valeur d’un nombre écrit en base 2 : somme des puissances de 2.',target:{facile:15,moyen:25,difficile:40},
+    gen(L){
+      const lv=L.key,w=lv==='facile'?4:(lv==='moyen'?8:pick([8,10]));
+      let v;
+      if(lv==='facile')v=rnd(3,15);
+      else if(lv==='moyen')v=rnd(20,255);
+      else v=Math.random()<0.4?(1<<rnd(4,w-1))+(1<<rnd(0,3))+(Math.random()<0.5?0:(1<<rnd(0,3))):rnd(100,(1<<w)-1);
+      const s=toBin(v,w),ones=s.split('').filter(function(c){return c==='1';}).length;
+      const vals=[parseInt(rev(s),2),2*v,Math.floor(v/2),v+1,v-1,(1<<w)-1-v,ones,v^(1<<rnd(0,w-1))];
+      const cands=numCands(vals,v,String,1);
+      if(lv!=='difficile'&&parseInt(s,10)!==v)cands.push(String(parseInt(s,10)));
+      const o=mkOpts(String(v),cands,function(){return String(Math.max(1,v+rnd(-9,9)));});
+      return {m:'bin2dec',v:v,w:w,opts:o.opts,correct:o.correct};
+    },
+    prompt:q=>'Quelle est la valeur en base 10 de '+bm(gb(q.v,q.w),2)+' ?',
+    explain(q){
+      const s=toBin(q.v,q.w),pows=[],vals=[];
+      for(let i=0;i<s.length;i++){if(s.charAt(i)==='1'){const k=s.length-1-i;pows.push(pw(k));vals.push(Math.pow(2,k));}}
+      return 'Le bit le plus à droite est au rang 0 : le rang k pèse 2<sup>k</sup>. On additionne les puissances de 2 aux rangs où il y a un 1.<br>'
+        +sub(gb(q.v,q.w),2)+' = '+pows.join(' + ')+' = '+vals.join(' + ')+' = <strong>'+q.v+'</strong>.';
+    }
+  }),
+
+  /* ---------- Décimal → binaire ---------- */
+  dec2bin:mode({
+    label:'Décimal → binaire',desc:'Convertir un entier en base 2 par divisions successives.',target:{facile:20,moyen:35,difficile:55},
+    gen(L){
+      const lv=L.key;
+      let v;
+      if(lv==='facile')v=rnd(5,15);
+      else if(lv==='moyen')v=rnd(33,255);
+      else v=Math.random()<0.35?pick([63,64,65,127,128,129,255,256,257,511,512,1023]):rnd(130,1023);
+      const w=Math.ceil(bitlen(v)/4)*4,s=toBin(v,w),max=Math.pow(2,w);
+      const ok=grp(s);
+      const vals=[v+1,v-1,v+2,v*2,Math.floor(v/2),v^(1<<rnd(0,w-1)),v^(1<<rnd(0,w-1))];
+      const cands=[grp(rev(s))].concat(vals.filter(function(x){return x>0&&x<max&&x!==v;}).map(function(x){return gb(x,w);}));
+      const o=mkOpts(ok,cands,function(){return grp(flip(s,rnd(0,w-1)));});
+      return {m:'dec2bin',v:v,w:w,opts:o.opts,correct:o.correct};
+    },
+    prompt:q=>'Quelle est l’écriture binaire, sur '+q.w+' bits, de '+bm(q.v,10)+' ?',
+    explain(q){
+      let n=q.v,rs='';const lines=[];
+      while(n>0){const r=n%2,d=(n-r)/2;lines.push(n+' = 2 × '+d+' + '+r);rs=r+rs;n=d;}
+      return 'On divise successivement par 2 jusqu’à obtenir un quotient nul, puis on lit les restes <strong>de bas en haut</strong>.<br>'
+        +lines.join('<br>')+'<br>Restes lus de bas en haut : '+rs+'. Sur '+q.w+' bits (zéros à gauche) : <strong>'+gb(q.v,q.w)+'</strong>.';
+    }
+  }),
+
+  /* ---------- Hexadécimal ---------- */
+  hex:mode({
+    label:'Hexadécimal',desc:'Passer de l’hexadécimal au décimal et au binaire, et inversement (1 chiffre hexa = 4 bits).',target:{facile:25,moyen:35,difficile:55},
+    gen(L){
+      const lv=L.key;
+      const kind=pick(lv==='facile'?['h2b','b2h','h2d']:['h2d','d2h','h2b','b2h']);
+      let o;
+      if(kind==='h2d'){
+        const nd=lv==='difficile'?3:2;
+        let d;
+        do{d=[];for(let i=0;i<nd;i++)d.push(i===0?rnd(1,lv==='facile'?9:15):rnd(0,15));}while(lv!=='facile'&&!d.some(function(x){return x>9;}));
+        const h=d.map(function(x){return HX.charAt(x);}).join(''),v=d.reduce(function(a,x){return a*16+x;},0);
+        const dec10=d.reduce(function(a,x){return a*10+x;},0),swp=d.slice().reverse().reduce(function(a,x){return a*16+x;},0),sum=d.reduce(function(a,x){return a+x;},0);
+        o=mkOpts(String(v),numCands([dec10,swp,sum,v+16,v-16,v+1,v-1],v,String,1),function(){return String(Math.max(1,v+rnd(-20,20)));});
+        return {m:'hex',kind:kind,h:h,v:v,opts:o.opts,correct:o.correct};
+      }
+      if(kind==='d2h'){
+        let v;
+        do{v=lv==='moyen'?rnd(32,255):rnd(256,4095);}while(hexOf(v).replace(/[0-9]/g,'').length===0);
+        const h=hexOf(v),d=h.split('').map(function(c){return HX.indexOf(c);});
+        const wrong=[hexOf(parseInt(rev(h),16),h.length),hexOf(v+1),hexOf(v-1),hexOf(v+16),hexOf(Math.max(1,v-16)),d.join('')];
+        const cands=wrong.filter(function(s){return s!==h;});
+        const last=h.length-1;
+        cands.push(h.slice(0,last)+HX.charAt((HX.indexOf(h.charAt(last))+1)%16));
+        o=mkOpts(h,cands,function(){return hexOf(Math.max(16,v+rnd(-40,40)));});
+        return {m:'hex',kind:kind,h:h,v:v,opts:o.opts,correct:o.correct};
+      }
+      if(kind==='h2b'){
+        const nd=lv==='facile'?rnd(1,2):(lv==='moyen'?2:3);
+        let d;
+        do{d=[];for(let i=0;i<nd;i++)d.push(i===0?rnd(1,15):rnd(0,15));}while(lv==='difficile'&&!d.some(function(x,i){return i>0&&x<8;}));
+        const h=d.map(function(x){return HX.charAt(x);}).join(''),nb=d.map(function(x){return toBin(x,4);});
+        const j=nd>1?rnd(0,nd-1):0,cands=[];
+        cands.push(nb.slice().reverse().join(' '));
+        const alt=nb.slice();alt[j]=toBin((d[j]+1)%16,4);cands.push(alt.join(' '));
+        const alt2=nb.slice();alt2[j]=toBin(15-d[j],4);cands.push(alt2.join(' '));
+        const st=d.map(function(x){return toBin(x);});cands.push(st.join(' '));
+        const k=rnd(0,nd-1);const alt3=nb.slice();alt3[k]=rev(nb[k]);cands.push(alt3.join(' '));
+        o=mkOpts(nb.join(' '),cands,function(){const a=nb.slice();a[rnd(0,nd-1)]=toBin(rnd(0,15),4);return a.join(' ');});
+        return {m:'hex',kind:kind,h:h,d:d,opts:o.opts,correct:o.correct};
+      }
+      /* b2h */
+      let v,s;
+      if(lv==='facile'){const nd=rnd(1,2);v=rnd(1,Math.pow(16,nd)-1);s=toBin(v,4*nd);}
+      else if(lv==='moyen'){v=rnd(16,255);s=toBin(v,8);}
+      else{do{v=rnd(256,4095);}while(bitlen(v)%4===0&&Math.random()<0.85);s=toBin(v);}
+      const nd2=Math.ceil(s.length/4),h=hexOf(v,nd2);
+      const cands=[rev(h)];
+      if(s.length%4!==0){cands.push((s.match(/.{1,4}/g)||[]).map(function(x){return HX.charAt(parseInt(x,2));}).join(''));}
+      const i0=rnd(0,h.length-1);cands.push(h.slice(0,i0)+HX.charAt((HX.indexOf(h.charAt(i0))+1)%16)+h.slice(i0+1));
+      cands.push(h.slice(0,i0)+HX.charAt((HX.indexOf(h.charAt(i0))+15)%16)+h.slice(i0+1));
+      if(h.split('').some(function(c){return HX.indexOf(c)>9;}))cands.push(h.split('').map(function(c){return String(HX.indexOf(c));}).join(''));
+      o=mkOpts(h,cands.filter(function(c){return c!==h;}),function(){const a=h.split('');a[rnd(0,a.length-1)]=HX.charAt(rnd(0,15));return a.join('');});
+      return {m:'hex',kind:'b2h',h:h,v:v,s:s,opts:o.opts,correct:o.correct};
+    },
+    prompt(q){
+      if(q.kind==='h2d')return 'Quelle est la valeur en base 10 de '+bm('('+q.h+')',16)+' ?';
+      if(q.kind==='d2h')return 'Quelle est l’écriture hexadécimale de '+bm(q.v,10)+' ?';
+      if(q.kind==='h2b')return 'Quelle est l’écriture binaire de '+bm('('+q.h+')',16)+' ?';
+      return 'Quelle est l’écriture hexadécimale de '+bm('('+grp(q.s)+')',2)+' ?';
+    },
+    explain(q){
+      if(q.kind==='h2d'){
+        const d=q.h.split('').map(function(c){return HX.indexOf(c);}),n=d.length;
+        const terms=d.map(function(x,i){return x+' × 16<sup>'+(n-1-i)+'</sup>';}).join(' + ');
+        const vals=d.map(function(x,i){return x*Math.pow(16,n-1-i);}).join(' + ');
+        const letters=q.h.split('').filter(function(c){return HX.indexOf(c)>9;}).map(function(c){return c+' = '+HX.indexOf(c);}).join(', ');
+        return (letters?'Les lettres valent : '+letters+'.<br>':'')+'Chaque chiffre est multiplié par la puissance de 16 de son rang : '+sub('('+q.h+')',16)+' = '+terms+' = '+vals+' = <strong>'+q.v+'</strong>.';
+      }
+      if(q.kind==='d2h'){
+        let n=q.v;const lines=[],rs=[];
+        while(n>0){const r=n%16,d=(n-r)/16;lines.push(n+' = 16 × '+d+' + '+r+(r>9?' ('+HX.charAt(r)+')':''));rs.unshift(HX.charAt(r));n=d;}
+        return 'On divise successivement par 16 (les restes de 10 à 15 s’écrivent A à F), puis on lit les restes de bas en haut.<br>'+lines.join('<br>')+'<br>Résultat : <strong>'+q.h+'</strong>.';
+      }
+      if(q.kind==='h2b'){
+        const parts=q.d.map(function(x,i){return q.h.charAt(i)+' = '+x+' = '+toBin(x,4);});
+        return 'Chaque chiffre hexadécimal se convertit en <strong>exactement 4 bits</strong> (on garde les zéros de gauche de chaque bloc) :<br>'+parts.join('<br>')+'On met les blocs bout à bout : <strong>'+q.opts[q.correct]+'</strong>.';
+      }
+      const s=q.s,pad=toBin(q.v,Math.ceil(s.length/4)*4),blocks=grp(pad).split(' ');
+      const parts=blocks.map(function(b){const x=parseInt(b,2);return b+' = '+x+(x>9?' = '+HX.charAt(x):'');});
+      return 'On regroupe les bits par blocs de 4 <strong>en partant de la droite</strong>'+(s.length%4?' (on complète le bloc de gauche par des zéros : '+grp(pad)+')':'')+' :<br>'+parts.join('<br>')+'Résultat : <strong>'+q.h+'</strong>.';
+    }
+  }),
+
+  /* ---------- Capacité ---------- */
+  capacite:mode({
+    label:'Capacité sur n bits',desc:'Nombre de valeurs, plus grand entier codable, nombre de bits nécessaires.',target:{facile:20,moyen:30,difficile:45},
+    gen(L){
+      const lv=L.key;
+      const kind=pick(lv==='facile'?['count','max','nbits']:['count','max','nbits','nbits']);
+      if(kind==='count'||kind==='max'){
+        let n=lv==='facile'?pick([3,4,5,6]):(lv==='moyen'?pick([8,10,12,16]):pick([12,16,20,24,32])),oct=0;
+        if(lv!=='facile'&&Math.random()<0.35){oct=lv==='moyen'?pick([1,2]):pick([2,3,4]);n=8*oct;}
+        const c=Math.pow(2,n),ok=kind==='count'?c:c-1;
+        const small=lv==='facile';
+        const vals=kind==='count'?[small?2*n:c*4,small?n*n:c/4,c-1,c/2,c*2]:[c,c/2,c/2-1,small?2*n-1:c-2,c-2];
+        const o=mkOpts(fmtInt(ok),numCands(vals,ok,fmtInt,1),function(){return fmtInt(Math.max(2,ok+rnd(-9,9)));});
+        return {m:'capacite',kind:kind,n:n,oct:oct,opts:o.opts,correct:o.correct};
+      }
+      let N;
+      if(lv==='facile')N=rnd(5,31);
+      else if(lv==='moyen')N=pick([100,200,255,300,500,1000,129,1023]);
+      else N=pick([64,128,256,512,1024,4096,65535,65536,32768,1000000]);
+      const k=bitlen(N);
+      const vals=[k-1,k+1,k+2,8*Math.ceil(k/8),Math.ceil(Math.log10(N))];
+      const o=mkOpts(String(k),numCands(vals,k,String,1),function(){return String(Math.max(1,k+rnd(-3,3)));});
+      return {m:'capacite',kind:'nbits',N:N,opts:o.opts,correct:o.correct};
+    },
+    prompt(q){
+      if(q.kind==='nbits')return 'Combien de bits faut-il au minimum pour coder l’entier naturel <span class="math">'+fmtInt(q.N)+'</span> ?';
+      const where=q.oct?'sur <strong>'+q.oct+' octet'+(q.oct>1?'s':'')+'</strong> ('+q.n+' bits)':'sur <strong>'+q.n+' bits</strong>';
+      if(q.kind==='count')return 'Combien d’entiers naturels différents peut-on coder '+where+' ?';
+      return 'Quel est le plus grand entier naturel que l’on peut coder '+where+' ?';
+    },
+    explain(q){
+      if(q.kind==='nbits'){
+        const k=bitlen(q.N),lo=Math.pow(2,k-1)-1,hi=Math.pow(2,k)-1;
+        return 'Sur k bits, on code les entiers de 0 à 2<sup>k</sup> − 1. Il faut le plus petit k tel que N ≤ 2<sup>k</sup> − 1.<br>'
+          +'2<sup>'+(k-1)+'</sup> − 1 = '+fmtInt(lo)+' &lt; '+fmtInt(q.N)+' ≤ 2<sup>'+k+'</sup> − 1 = '+fmtInt(hi)+' : il faut <strong>'+k+' bits</strong>.'
+          +(q.N===300?'<br>C’est le problème d’Ariane 5 : 300 ne tient pas sur 8 bits (maximum 255), il en faut 9.':'')
+          +((q.N&(q.N-1))===0?'<br>Piège : '+fmtInt(q.N)+' = 2<sup>'+(k-1)+'</sup> s’écrit avec un 1 suivi de '+(k-1)+' zéros, soit '+k+' chiffres : on ne peut pas s’arrêter à '+(k-1)+' bits.':'');
+      }
+      const c=Math.pow(2,q.n);
+      let s='Chaque bit a 2 valeurs possibles : '+q.n+' bits donnent 2<sup>'+q.n+'</sup> = '+fmtInt(c)+' mots différents, de 0 à 2<sup>'+q.n+'</sup> − 1 = '+fmtInt(c-1)+'.<br>';
+      if(q.kind==='count')return s+'Réponse : <strong>'+fmtInt(c)+'</strong> (le 0 compte).';
+      return s+'Réponse : <strong>'+fmtInt(c-1)+'</strong>. Ne pas confondre le nombre de valeurs (2<sup>n</sup>) et la plus grande valeur (2<sup>n</sup> − 1).';
+    }
+  }),
+
+  /* ---------- Addition ---------- */
+  addition:mode({
+    label:'Addition en binaire',desc:'Poser une addition binaire, avec ou sans dépassement de capacité (modulo 2ⁿ).',target:{facile:25,moyen:40,difficile:55},
+    gen(L){
+      const lv=L.key;
+      const kind=lv==='facile'?'sum':(lv==='moyen'?pick(['sum','trunc','trunc']):pick(['trunc','dec','dec']));
+      let n,a,b;
+      if(kind==='sum'){
+        n=lv==='facile'?4:8;const M=Math.pow(2,n);
+        do{a=rnd(3,M-4);b=rnd(3,M-4);}while(a+b>=M||(a&b)===0);
+      }else if(kind==='trunc'){
+        n=lv==='moyen'?4:8;const M=Math.pow(2,n);
+        do{a=rnd(M/4,M-1);b=rnd(M/4,M-1);}while(a+b<M||(a+b)%M<2);
+      }else{
+        n=pick([8,8,8,16,4]);const M=Math.pow(2,n);
+        a=M-1-rnd(0,3);b=M-a+rnd(0,5);if(n===4){a=rnd(8,15);b=M-a+rnd(1,4);}
+      }
+      const M=Math.pow(2,n),s=a+b,r=s%M;
+      if(kind==='dec'){
+        const vals=[s,M-1,r+1,r-1,s-1,0];
+        const o=mkOpts(fmtInt(r),numCands(vals,r,fmtInt,0),function(){return fmtInt(Math.max(0,r+rnd(-5,9)));});
+        return {m:'addition',kind:kind,n:n,a:a,b:b,opts:o.opts,correct:o.correct};
+      }
+      const ok=gb(r,n);
+      const vals=[a^b,a|b,r+1,r-1,r^(1<<rnd(0,n-1)),M-1];
+      const cands=vals.filter(function(x){return x>=0&&x<M&&x!==r;}).map(function(x){return gb(x,n);});
+      if(kind==='trunc')cands.unshift(gb(s,n+1));
+      const o=mkOpts(ok,cands,function(){return gb(rnd(0,M-1),n);});
+      return {m:'addition',kind:kind,n:n,a:a,b:b,opts:o.opts,correct:o.correct};
+    },
+    prompt(q){
+      if(q.kind==='dec')return 'Des entiers naturels sont codés sur <strong>'+q.n+' bits</strong>. Que vaut '+fmtInt(q.a)+' + '+fmtInt(q.b)+' calculé par la machine ?';
+      const ex='<span class="math">'+gb(q.a,q.n)+' + '+gb(q.b,q.n)+'</span>';
+      if(q.kind==='sum')return 'Sur '+q.n+' bits, on additionne en binaire '+ex+'. Quel est le résultat ?';
+      return 'Une machine calcule sur <strong>'+q.n+' bits</strong> : elle additionne '+ex+' et ne conserve que '+q.n+' bits. Quel résultat obtient-elle ?';
+    },
+    explain(q){
+      const M=Math.pow(2,q.n),s=q.a+q.b,r=s%M;
+      if(q.kind==='dec')return fmtInt(q.a)+' + '+fmtInt(q.b)+' = '+fmtInt(s)+'. Sur '+q.n+' bits, on ne peut coder que les entiers de 0 à '+fmtInt(M-1)+' : le résultat dépasse la capacité.<br>L’addition des codages réalise la somme <strong>modulo 2<sup>'+q.n+'</sup> = '+fmtInt(M)+'</strong> : '+fmtInt(s)+(s>=M?' − '+fmtInt(M):'')+' = <strong>'+fmtInt(r)+'</strong>. (255 + 1 donne 0 sur 8 bits.)';
+      let t='Règles : 0 + 0 = 0 ; 0 + 1 = 1 ; 1 + 1 = 0 avec retenue 1 (et 1 + 1 + retenue 1 = 1 avec retenue 1).'+colAdd(q.a,q.b,q.n);
+      t+='Vérification : '+q.a+' + '+q.b+' = '+s+(q.kind==='sum'?' = '+gb(r,q.n)+'.':', qui s’écrit '+grp(toBin(s,q.n+1))+' sur '+(q.n+1)+' bits. On ne garde que les '+q.n+' bits de poids faible : <strong>'+gb(r,q.n)+'</strong> = '+r+' = '+s+' − '+M+'. Le bit de gauche est perdu (overflow).');
+      return t+(q.kind==='sum'?'<br>Réponse : <strong>'+gb(r,q.n)+'</strong>.':'');
+    }
+  }),
+
+  /* ---------- Entiers relatifs ---------- */
+  relatif:mode({
+    label:'Entiers relatifs (complément à 2)',desc:'Écrire −k en complément à 2, lire un mot signé, bornes sur n bits, dépassement.',target:{facile:25,moyen:40,difficile:60},
+    gen(L){
+      const lv=L.key;
+      const kind=pick(lv==='facile'?['neg','dec','range']:(lv==='moyen'?['neg','dec','dec','range']:['neg','dec','range','wrap','wrap']));
+      if(kind==='neg'){
+        const n=lv==='facile'?4:8;const M=Math.pow(2,n);
+        const k=n===4?rnd(1,7):(lv==='moyen'?rnd(5,100):pick([rnd(1,127),rnd(1,127),128,64,1]));
+        const src=(lv!=='facile'&&k<=127&&Math.random()<0.45)?'bin':'dec';
+        const ok=gb((M-k)%M,n);
+        const vals=[M-1-k,k<M/2?(k|(M/2)):-1,k,(M-k+1)%M,M-k-1,parseInt(rev(toBin((M-k)%M,n)),2)];
+        const cands=vals.filter(function(x){return x>=0&&x<M&&x!==(M-k)%M;}).map(function(x){return gb(x,n);});
+        const o=mkOpts(ok,cands,function(){return gb(rnd(1,M-1),n);});
+        return {m:'relatif',kind:kind,n:n,k:k,src:src,opts:o.opts,correct:o.correct};
+      }
+      if(kind==='dec'){
+        const n=lv==='facile'?4:8,M=Math.pow(2,n);
+        let w;
+        if(lv==='facile')w=Math.random()<0.8?rnd(M/2,M-1):rnd(1,M/2-1);
+        else if(lv==='moyen')w=Math.random()<0.8?rnd(M/2+1,M-1):rnd(1,M/2-1);
+        else w=pick([M/2,M/2+1,M-1,M-2,rnd(M/2+1,M-1),rnd(M/2+1,M-1),M/2-1,rnd(1,M/2-1)]);
+        const v=sgn(w,n),low=w&(M/2-1);
+        const vals=[w,-low,v+1,-v,v-1,w-M];
+        const o=mkOpts(fmtInt(v),numCands(vals,v,fmtInt),function(){return fmtInt(v+rnd(-9,9));});
+        return {m:'relatif',kind:kind,n:n,w:w,opts:o.opts,correct:o.correct};
+      }
+      if(kind==='range'){
+        const n=lv==='facile'?pick([4,8]):(lv==='moyen'?pick([8,16]):pick([12,16,32])),H=Math.pow(2,n-1);
+        const which=pick(['min','max']);
+        const ok=which==='min'?-H:H-1;
+        const vals=which==='min'?[-H+1,-2*H,-H-1,-(2*H)+1,H]:[H,2*H-1,2*H,H+1,H-2];
+        const o=mkOpts(fmtInt(ok),numCands(vals,ok,fmtInt),function(){return fmtInt(ok+rnd(-9,9));});
+        return {m:'relatif',kind:kind,n:n,which:which,opts:o.opts,correct:o.correct};
+      }
+      /* wrap */
+      const n=pick([8,8,4]),M=Math.pow(2,n),H=M/2;
+      let a,b;
+      do{a=rnd(Math.floor(H/2),H-1);b=rnd(Math.floor(H/2),H-1);}while(a+b<H||a+b>M-2);
+      const s=a+b,v=s-M;
+      const o=mkOpts(fmtInt(v),numCands([s,-s,M-s,v+1,v-1,M-1],v,fmtInt),function(){return fmtInt(v+rnd(-9,9));});
+      return {m:'relatif',kind:kind,n:n,a:a,b:b,opts:o.opts,correct:o.correct};
+    },
+    prompt(q){
+      if(q.kind==='neg'){
+        if(q.src==='bin')return 'Sur '+q.n+' bits, quelle est l’écriture en complément à 2 de l’<strong>opposé</strong> de '+bm(gb(q.k,q.n),2)+' ?';
+        return 'Quelle est l’écriture en complément à 2, sur '+q.n+' bits, de l’entier <span class="math">'+MINUS+q.k+'</span> ?';
+      }
+      if(q.kind==='dec')return 'Sur '+q.n+' bits, en complément à 2, quel entier relatif représente le mot '+bm(gb(q.w,q.n),2)+' ?';
+      if(q.kind==='range')return 'Sur <strong>'+q.n+' bits</strong>, en complément à 2, quel est le '+(q.which==='min'?'plus petit':'plus grand')+' entier relatif représentable ?';
+      return 'Sur '+q.n+' bits en complément à 2, on calcule <span class="math">'+q.a+' + '+q.b+'</span> (chaque terme est représentable). Quel entier relatif lit-on dans le mot de '+q.n+' bits obtenu ?';
+    },
+    explain(q){
+      if(q.kind==='neg'){
+        const M=Math.pow(2,q.n),pos=toBin(q.k,q.n),c1=toBin(M-1-q.k,q.n),res=toBin((M-q.k)%M,q.n);
+        return 'On écrit '+q.k+' sur '+q.n+' bits : '+grp(pos)+'.<br>Complément à 1 (on inverse tous les bits) : '+grp(c1)+'.<br>On ajoute 1 : '+grp(c1)+' + 1 = <strong>'+grp(res)+'</strong>.<br>'
+          +'Astuce : de droite à gauche, on garde les 0 et le premier 1, puis on inverse tout le reste.<br>Vérification : '+grp(res)+' = '+((M-q.k)%M)+' en non signé, et '+((M-q.k)%M)+' − '+M+' = '+MINUS+q.k+'.';
+      }
+      if(q.kind==='dec'){
+        const M=Math.pow(2,q.n),v=sgn(q.w,q.n);
+        if(v>=0)return 'Le bit de poids fort est 0 : le nombre est positif ou nul, on le lit comme un entier naturel : '+grp(toBin(q.w,q.n))+' = <strong>'+v+'</strong>.';
+        const c1=toBin(M-1-q.w,q.n);
+        return 'Le bit de poids fort est 1 : le nombre est négatif.<br>Méthode 1 : on cherche l’opposé. Complément à 1 de '+grp(toBin(q.w,q.n))+' = '+grp(c1)+', on ajoute 1 : '+grp(toBin(M-q.w,q.n))+' = '+(M-q.w)+', donc le nombre vaut <strong>'+MINUS+(M-q.w)+'</strong>.<br>Méthode 2 : '+grp(toBin(q.w,q.n))+' vaut '+q.w+' en non signé, et '+q.w+' − '+M+' = <strong>'+fmtInt(v)+'</strong>.';
+      }
+      if(q.kind==='range'){
+        const H=Math.pow(2,q.n-1);
+        return 'Sur n bits il y a 2<sup>n</sup> mots : la moitié (2<sup>n−1</sup>) commence par 1 (les négatifs, de −2<sup>n−1</sup> à −1), l’autre moitié par 0 (de 0 à 2<sup>n−1</sup> − 1).<br>Ici n = '+q.n+' : de −2<sup>'+(q.n-1)+'</sup> = '+fmtInt(-H)+' à 2<sup>'+(q.n-1)+'</sup> − 1 = '+fmtInt(H-1)+'.<br>Réponse : <strong>'+fmtInt(q.which==='min'?-H:H-1)+'</strong>.';
+      }
+      const M=Math.pow(2,q.n),s=q.a+q.b;
+      return q.a+' + '+q.b+' = '+s+', mais le maximum sur '+q.n+' bits est '+(M/2-1)+' : il y a dépassement de capacité.<br>'+s+' s’écrit '+grp(toBin(s,q.n))+' sur '+q.n+' bits. Le bit de poids fort vaut 1 : le mot est lu comme un nombre négatif, '+s+' − '+M+' = <strong>'+fmtInt(s-M)+'</strong>.';
+    }
+  }),
+
+  /* ---------- Nombres à virgule ---------- */
+  virgule:mode({
+    label:'Nombres à virgule en binaire',desc:'Écriture dyadique : (11,01)₂ = 3,25. Conversions et nombres qui n’ont pas d’écriture finie.',target:{facile:25,moyen:40,difficile:60},
+    gen(L){
+      const lv=L.key;
+      const kind=pick(lv==='facile'?['b2d','d2b','finite']:['b2d','d2b','finite','ax']);
+      if(kind==='finite'){
+        const DY=['0,5','0,25','0,75','0,125','0,375','0,625','0,875','1,5','2,25','3,75','4,125','5,5','6,625','0,0625','1,875','12,5'];
+        const NDY=['0,1','0,2','0,3','0,4','0,6','0,7','0,8','0,9','1,1','2,3','0,15','0,35','1,2','4,7','0,45','2,6','3,1'];
+        const ask=pick(['fini','infini']);
+        let ok,list;
+        if(ask==='fini'){ok=pick(DY);list=shuffle(NDY.slice()).slice(0,3);}
+        else{ok=pick(NDY);list=shuffle(DY.slice()).slice(0,3);}
+        const o=mkOpts(ok,list,function(){return null;});
+        return {m:'virgule',kind:kind,ask:ask,opts:o.opts,correct:o.correct};
+      }
+      if(kind==='ax'){
+        const n=rnd(2,lv==='moyen'?3:4);
+        let a;
+        do{a=rnd(Math.pow(2,n),Math.pow(2,n+(lv==='moyen'?2:3))-1);}while(a%2===0);
+        const s=toBin(a),L2=s.length,at=function(m){return s.slice(0,L2-m)+','+s.slice(L2-m);};
+        const cands=[];
+        [n-1,n+1,n+2].forEach(function(m){if(m>=1&&m<L2)cands.push(at(m));});
+        cands.push(rev(s).slice(0,L2-n)+','+rev(s).slice(L2-n));
+        const o=mkOpts(at(n),cands,function(){return flip(s,rnd(0,L2-1)).slice(0,L2-n)+','+flip(s,rnd(0,L2-1)).slice(L2-n);});
+        return {m:'virgule',kind:kind,a:a,n:n,opts:o.opts,correct:o.correct};
+      }
+      const f=lv==='facile'?rnd(1,2):(lv==='moyen'?3:rnd(4,5));
+      const ip=lv==='facile'?rnd(1,3):(lv==='moyen'?rnd(4,15):rnd(8,31));
+      let fi;do{fi=rnd(1,Math.pow(2,f)-1);}while(fi%2===0);
+      const fs=toBin(fi,f),T=Math.pow(2,f),val=ip+fi/T;
+      if(kind==='b2d'){
+        const fmt=function(x){return fmtDec(clean(x));};
+        const vals=[ip+parseInt(rev(fs),2)/T,ip+fi/(2*T),val+1/T,val-1/T,ip+fi/Math.pow(10,String(fi).length),ip+fi/10];
+        const cands=numCands(vals,val,fmt,0);
+        cands.push(ip+','+fs);
+        const o=mkOpts(fmt(val),cands.filter(function(c){return c!==fmt(val);}),function(){return fmt(val+rnd(-6,6)/T);});
+        return {m:'virgule',kind:kind,ip:ip,f:f,fi:fi,opts:o.opts,correct:o.correct};
+      }
+      const ok=toBin(ip)+','+fs,ib=toBin(ip);
+      const cands=[ib+','+rev(fs),rev(ib)+','+fs,ib+','+toBin(parseInt(String(fi/T).split('.')[1]||'0',10)),ib+',0'+fs,ib+','+flip(fs,rnd(0,f-1)),toBin(ip+1)+','+fs,ib+','+toBin(T-fi,f)];
+      const o=mkOpts(ok,cands.filter(function(c){return c!==ok&&/,[01]*1$/.test(c)&&c.split(',')[1].length<=f+1;}),function(){return ib+','+flip(fs,rnd(0,f-1));});
+      return {m:'virgule',kind:'d2b',ip:ip,f:f,fi:fi,opts:o.opts,correct:o.correct};
+    },
+    prompt(q){
+      if(q.kind==='finite')return q.ask==='fini'?'Lequel de ces nombres décimaux a une écriture binaire <strong>finie</strong> (avec un nombre fini de chiffres après la virgule) ?':'Lequel de ces nombres décimaux n’a <strong>pas</strong> d’écriture binaire finie ?';
+      if(q.kind==='ax')return 'Quelle est l’écriture binaire du nombre dyadique <span class="math">'+q.a+'/2<sup>'+q.n+'</sup></span> ?';
+      const T=Math.pow(2,q.f),val=q.ip+q.fi/T;
+      if(q.kind==='b2d')return 'Quelle est la valeur décimale de '+bm('('+toBin(q.ip)+','+toBin(q.fi,q.f)+')',2)+' ?';
+      return 'Quelle est l’écriture binaire de <span class="math">'+fmtDec(clean(val))+'</span> ?';
+    },
+    explain(q){
+      if(q.kind==='finite'){
+        const parse=function(s){
+          const p=s.split(','),k=(p[1]||'').length;let num=parseInt(p[0]+(p[1]||''),10),den=Math.pow(10,k);
+          const g=(function gcd(a,b){return b?gcd(b,a%b):a;})(num,den);num/=g;den/=g;return [num,den];
+        };
+        const lines=q.opts.map(function(o){
+          const f=parse(o),d=f[1],dy=(d&(d-1))===0;
+          return o+' = '+f[0]+'/'+d+' : '+(dy?'<strong>dyadique</strong> ('+d+' = 2<sup>'+Math.round(Math.log2(d))+'</sup>), écriture binaire finie.':'le dénominateur '+d+' a un facteur 5, ce n’est pas une puissance de 2 : écriture binaire <strong>infinie</strong>.');
+        });
+        return 'Un nombre est dyadique s’il s’écrit a/2<sup>n</sup> : alors son écriture binaire est finie. Il faut réduire la fraction décimale :<br>'+lines.join('<br>')+'<br>Exemple connu : 0,1 = (0,000110011001100…)<sub>2</sub> est tronqué en machine, d’où 0,1 + 0,1 + 0,1 = 0.30000000000000004.';
+      }
+      if(q.kind==='ax'){
+        const s=toBin(q.a),L2=s.length;
+        return 'On écrit '+q.a+' en binaire : '+q.a+' = '+s+'.<br>On insère la virgule <strong>avant le '+q.n+'-ième bit en partant de la fin</strong> (c’est une division par 2<sup>'+q.n+'</sup>).<br>'+s.slice(0,L2-q.n)+','+s.slice(L2-q.n)+' = <strong>'+q.opts[q.correct]+'</strong>.<br>Vérification : '+q.a+'/'+Math.pow(2,q.n)+' = '+fmtDec(clean(q.a/Math.pow(2,q.n)))+'.';
+      }
+      const T=Math.pow(2,q.f),fs=toBin(q.fi,q.f),val=q.ip+q.fi/T;
+      if(q.kind==='b2d'){
+        const terms=[];fs.split('').forEach(function(c,i){if(c==='1')terms.push(pw(-(i+1))+' = '+fmtDec(1/Math.pow(2,i+1)));});
+        return 'Avant la virgule : '+toBin(q.ip)+' = '+q.ip+'. Après la virgule, les rangs valent 2<sup>−1</sup> = 0,5 ; 2<sup>−2</sup> = 0,25 ; 2<sup>−3</sup> = 0,125…<br>Les bits à 1 de '+fs+' donnent : '+terms.join(' + ')+' = '+fmtDec(clean(q.fi/T))+'.<br>Total : '+q.ip+' + '+fmtDec(clean(q.fi/T))+' = <strong>'+fmtDec(clean(val))+'</strong>.';
+      }
+      let x=q.fi;const lines=[];
+      for(let i=0;i<q.f;i++){const t=x*2,d=t>=T?1:0;lines.push(fmtDec(clean(x/T))+' × 2 = '+fmtDec(clean(t/T))+' → bit '+d+(d?', reste '+fmtDec(clean((t-T)/T)):''));x=t-d*T;}
+      return 'Partie entière : '+q.ip+' = '+toBin(q.ip)+'.<br>Partie fractionnaire : on multiplie par 2 et on note la partie entière, jusqu’à obtenir 0.<br>'+lines.join('<br>')+'<br>Les bits lus dans l’ordre : '+fs+'. Résultat : <strong>'+toBin(q.ip)+','+fs+'</strong>.';
+    }
+  }),
+
+  /* ---------- Flottants IEEE-754 ---------- */
+  ieee:mode({
+    label:'Flottants (IEEE-754)',desc:'Signe, exposant décalé de 127, mantisse : décoder ou coder un flottant sur 32 bits.',target:{facile:20,moyen:50,difficile:90},mono:true,
+    gen(L){
+      const lv=L.key;
+      const kind=pick(lv==='facile'?['struct','struct','exp']:(lv==='moyen'?['exp','decode','decode','struct']:['decode','decode','encode','encode','exp']));
+      if(kind==='struct'){
+        const items=[
+          ['En simple précision (32 bits), combien de bits sont réservés à l’<strong>exposant</strong> ?',8,[11,23,7],'Simple précision : 1 bit de signe, 8 bits d’exposant, 23 bits de mantisse (1 + 8 + 23 = 32).'],
+          ['En simple précision (32 bits), combien de bits sont réservés à la <strong>mantisse</strong> ?',23,[52,8,24],'Simple précision : 1 + 8 + 23 = 32 bits. Le premier bit de la mantisse (toujours 1) n’est pas stocké.'],
+          ['En double précision (64 bits), combien de bits sont réservés à l’<strong>exposant</strong> ?',11,[8,52,10],'Double précision : 1 bit de signe, 11 bits d’exposant, 52 bits de mantisse (1 + 11 + 52 = 64).'],
+          ['En double précision (64 bits), combien de bits sont réservés à la <strong>mantisse</strong> ?',52,[23,53,11],'Double précision : 1 + 11 + 52 = 64 bits.'],
+          ['Combien de bits sont réservés au <strong>signe</strong> dans un flottant IEEE-754 ?',1,[2,8,0],'Un seul bit : 0 pour un nombre positif, 1 pour un négatif.'],
+          ['En simple précision, de combien l’exposant est-il <strong>décalé</strong> ?',127,[128,255,126],'On stocke E + 127 : l’exposant stocké est toujours positif (8 bits, de 0 à 255).'],
+          ['En double précision, de combien l’exposant est-il <strong>décalé</strong> ?',1023,[1024,2047,1022],'On stocke E + 1023 sur 11 bits.'],
+          ['Combien de bits au total occupe un flottant en <strong>double précision</strong> ?',64,[32,53,128],'Double précision = 64 bits (simple précision = 32 bits).']
+        ];
+        const it=pick(items);
+        const o=mkOpts(String(it[1]),it[2].map(String),function(){return String(rnd(2,60));});
+        return {m:'ieee',kind:kind,t:it[0],e:it[3],opts:o.opts,correct:o.correct};
+      }
+      const sg=lv==='facile'?0:(Math.random()<0.5?1:0);
+      const E=lv==='facile'?rnd(1,10):(lv==='moyen'?rnd(-3,12):rnd(-4,14));
+      const k=lv==='facile'?rnd(1,2):(lv==='moyen'?rnd(1,3):rnd(2,6));
+      let mb='';for(let i=0;i<k;i++)mb+=(i===k-1?'1':(Math.random()<0.5?'1':'0'));
+      let mv=1;mb.split('').forEach(function(c,i){if(c==='1')mv+=1/Math.pow(2,i+1);});
+      const word=function(s,e,m){return s+' '+toBin(e,8)+' '+m;};
+      const pad=function(m){return (m+'00000000000000000000000').slice(0,23);};
+      if(kind==='exp'){
+        const ok=toBin(E+127,8),Eb=E>=0?toBin(E,8):toBin(256+E,8);
+        const cands=[Eb,toBin(127-E,8),toBin(E+128,8),toBin(E+126,8),toBin(E+127+16,8)].filter(function(c){return c!==ok;});
+        const o=mkOpts(ok,cands,function(){return toBin(rnd(100,160),8);});
+        return {m:'ieee',kind:kind,sg:sg,E:E,mb:mb,mv:mv,opts:o.opts,correct:o.correct};
+      }
+      const v=(sg?-1:1)*mv*Math.pow(2,E);
+      if(kind==='decode'){
+        const nm=(mv-1)*Math.pow(2,E)*(sg?-1:1);
+        const vals=[-v,nm,v*2,v/2,mv*Math.pow(2,E)*(sg?1:-1)];
+        const f=function(x){return fmtDec(clean(x));};
+        const o=mkOpts(f(v),numCands(vals,v,f),function(){return f(v*pick([4,0.25,3,1.5]));});
+        return {m:'ieee',kind:kind,sg:sg,E:E,mb:mb,mv:mv,opts:o.opts,correct:o.correct};
+      }
+      const ok=word(sg,E+127,pad(mb));
+      const cands=[word(1-sg,E+127,pad(mb)),word(sg,E>=0?E:256+E,pad(mb)),word(sg,E+128,pad(mb)),word(sg,E+126,pad(mb)),word(sg,E+127,pad('1'+mb)),word(sg,127-E,pad(mb))];
+      const o=mkOpts(ok,cands.filter(function(c){return c!==ok;}),function(){return word(sg,E+127,pad(flip(mb,rnd(0,mb.length-1))));});
+      return {m:'ieee',kind:kind,sg:sg,E:E,mb:mb,mv:mv,opts:o.opts,correct:o.correct};
+    },
+    prompt(q){
+      if(q.kind==='struct')return q.t;
+      const sgn2=q.sg?MINUS:'',mvs=fmtDec(clean(q.mv));
+      const expr='<span class="math">'+sgn2+mvs+' × 2<sup>'+(q.E<0?MINUS+(-q.E):q.E)+'</sup></span>';
+      if(q.kind==='exp')return 'En simple précision (exposant décalé de 127), on code '+expr+'. Quel est le champ <strong>exposant</strong> (8 bits) ?';
+      if(q.kind==='encode')return 'Quel mot de 32 bits (signe | exposant | mantisse) représente '+expr+' en simple précision ?';
+      const pad=(q.mb+'00000000000000000000000').slice(0,23);
+      return 'Quel nombre décimal est représenté par ce mot de 32 bits (simple précision) ?<span class="bits"><i>'+q.sg+'</i> '+toBin(q.E+127,8)+' '+pad+'</span><span class="hint">signe | exposant (8 bits, décalé de 127) | mantisse (23 bits)</span>';
+    },
+    explain(q){
+      if(q.kind==='struct')return q.e;
+      const pw2=function(E){return '2<sup>'+(E<0?MINUS+(-E):E)+'</sup>';};
+      if(q.kind==='exp'){
+        return 'L’exposant est <strong>décalé de 127</strong> : on stocke E + 127.<br>'+q.E+' + 127 = '+(q.E+127)+' = '+toBin(q.E+127,8)+' sur 8 bits : <strong>'+toBin(q.E+127,8)+'</strong>.<br>Piège : écrire directement E en binaire oublie le décalage.';
+      }
+      if(q.kind==='decode'){
+        const e=q.E+127,terms=['1'];
+        q.mb.split('').forEach(function(c,i){if(c==='1')terms.push(pw(-(i+1)));});
+        return 'Signe : le premier bit vaut '+q.sg+', le nombre est '+(q.sg?'négatif':'positif')+'.<br>Exposant : '+toBin(e,8)+' = '+e+', donc E = '+e+' − 127 = '+q.E+'.<br>Mantisse : on remet le 1 implicite avant la virgule : 1 + '+terms.slice(1).join(' + ')+' = '+fmtDec(clean(q.mv))+'.<br>Valeur : '+(q.sg?MINUS:'')+fmtDec(clean(q.mv))+' × '+pw2(q.E)+' = <strong>'+fmtDec(clean((q.sg?-1:1)*q.mv*Math.pow(2,q.E)))+'</strong>.';
+      }
+      return 'Signe : '+(q.sg?'négatif, bit 1':'positif, bit 0')+'.<br>Exposant : E + 127 = '+q.E+' + 127 = '+(q.E+127)+' = '+toBin(q.E+127,8)+'.<br>Mantisse : '+fmtDec(clean(q.mv))+' = 1,'+q.mb+'… ; le 1 avant la virgule n’est pas stocké, on garde les chiffres après la virgule : '+q.mb+', complétés par des zéros jusqu’à 23 bits.<br>Mot : <strong>'+q.opts[q.correct]+'</strong>.';
+    }
+  }),
+
+  /* ---------- Caractères ---------- */
+  ascii:mode({
+    label:'Caractères : ASCII et Unicode',desc:'Codes des lettres et des chiffres, majuscules et minuscules, décodage d’un mot, ce qui est (ou non) en ASCII.',target:{facile:20,moyen:40,difficile:60},
+    gen(L){
+      const lv=L.key;
+      const UP='ABCDEFGHIJKLMNOPQRSTUVWXYZ',LO=UP.toLowerCase();
+      const kind=pick(lv==='facile'?['ord','chr','case','digit']:(lv==='moyen'?['ord','chr','case','digit','word','acc']:['case','word','word','acc','ord','digit']));
+      const num=function(x){return String(x);};
+      if(kind==='ord'){
+        const kindc=lv==='facile'?'U':pick(['L','U','D']);
+        let c,code,wr;
+        if(kindc==='U'){const i=rnd(1,25);c=UP.charAt(i);code=65+i;wr=[code+1,code-1,code+32,i+1];}
+        else if(kindc==='L'){const i=rnd(1,25);c=LO.charAt(i);code=97+i;wr=[code+1,code-1,code-32,i+1];}
+        else{const d=rnd(2,9);c=String(d);code=48+d;wr=[d,48,code+1,d+65,code-1];}
+        const o=mkOpts(num(code),numCands(wr,code,num,0),function(){return num(code+rnd(-6,6));});
+        return {m:'ascii',kind:kind,c:c,code:code,hint:lv==='facile',opts:o.opts,correct:o.correct};
+      }
+      if(kind==='chr'){
+        const upper=lv==='facile'||Math.random()<0.5,i=rnd(1,25),ch=(upper?UP:LO).charAt(i),code=(upper?65:97)+i;
+        const cands=[(upper?UP:LO).charAt(i+1),(upper?UP:LO).charAt(i-1),(upper?LO:UP).charAt(i),(upper?UP:LO).charAt(Math.min(25,i+2)),(upper?UP:LO).charAt(i-2)].filter(function(x){return x&&x!==ch;});
+        const o=mkOpts(ch,cands,function(){return (upper?UP:LO).charAt(rnd(0,25));});
+        return {m:'ascii',kind:kind,c:ch,code:code,hint:lv==='facile',opts:o.opts,correct:o.correct};
+      }
+      if(kind==='digit'){
+        const d=rnd(1,9),code=48+d;
+        const o=mkOpts(num(code),numCands([d,48,57,code+1,code-1,d+65,d+32],code,num,0),function(){return num(rnd(30,70));});
+        return {m:'ascii',kind:kind,d:d,code:code,opts:o.opts,correct:o.correct};
+      }
+      if(kind==='case'){
+        const up2lo=lv==='facile'?true:Math.random()<0.5,i=rnd(0,25),code=up2lo?65+i:97+i,tg=up2lo?code+32:code-32;
+        const bin=lv==='difficile'&&Math.random()<0.6;
+        const f=bin?function(x){return gb(x,8);}:num;
+        const vals=[up2lo?code-32:code+32,tg+1,tg-1,up2lo?code+31:code-31,up2lo?code+33:code-33,code^128,code^(up2lo?16:8)].filter(function(x){return x>0&&x<256;});
+        const cands=numCands(vals,tg,f,0);
+        const o=mkOpts(f(tg),cands,function(){return f(tg+rnd(-9,9));});
+        return {m:'ascii',kind:kind,up2lo:up2lo,i:i,code:code,bin:bin,opts:o.opts,correct:o.correct};
+      }
+      if(kind==='word'){
+        const words=lv==='facile'?['BAC','CAP','RAM','BIT','CHAT','LUNE','NSI','SOL']:(lv==='moyen'?['chat','code','bit','nsi','web','ram','Bit','Code']:['Octet','Pixel','NSI 1','Ram 8','Bit','Code','Ada']);
+        const w=pick(words),bytes=w.split('').map(function(c){return toBin(c.charCodeAt(0),8);}).join(' ');
+        const isL=function(c){return /[A-Za-z]/.test(c);};
+        const mut=function(){
+          const a=w.split(''),idx=[];a.forEach(function(c,i){if(isL(c))idx.push(i);});
+          const j=pick(idx),c=a[j];
+          const kindm=pick(['up','down','case']);
+          if(kindm==='case')a[j]=c===c.toUpperCase()?c.toLowerCase():c.toUpperCase();
+          else{const code=c.charCodeAt(0)+(kindm==='up'?1:-1);const ok=(c>='a'&&c<='z')?(code>=97&&code<=122):(code>=65&&code<=90);a[j]=ok?String.fromCharCode(code):c;}
+          return a.join('');
+        };
+        const cands=[];for(let t=0;t<12;t++)cands.push(mut());
+        cands.push(rev(w));
+        const o=mkOpts(w,cands.filter(function(x){return x!==w;}),function(){return mut();});
+        return {m:'ascii',kind:kind,w:w,bytes:bytes,opts:o.opts,correct:o.correct};
+      }
+      /* acc */
+      const OKS=['Bonjour le monde','L\'an qui vient !','Python 3 est facile','12 + 30 = 42','Vive le code','Un ane est passe par la','A demain 8h','Le bit vaut 0 ou 1'];
+      const NOS=['Un âne est passé par là','Où est ma clé ?','Ça coûte 5 €','Le cœur de l’été','Élève très appliqué','Naïve façade','Garçon ou fille ?','L’an qui vient !'];
+      const ask=pick(['can','cannot']);
+      let ok,list;
+      if(ask==='can'){ok=pick(OKS);list=shuffle(NOS.slice()).slice(0,3);}
+      else{ok=pick(NOS);list=shuffle(OKS.slice()).slice(0,3);}
+      const o=mkOpts(ok,list,function(){return null;});
+      return {m:'ascii',kind:'acc',ask:ask,opts:o.opts,correct:o.correct};
+    },
+    prompt(q){
+      const UP='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      if(q.kind==='ord')return 'Quel est le code ASCII (en base 10) du caractère <span class="math">« '+q.c+' »</span> ?'+(q.hint?' <span class="hint">Repère : « A » a pour code 65.</span>':'');
+      if(q.kind==='chr')return 'Quel caractère a pour code ASCII <span class="math">'+q.code+'</span> ?'+(q.hint?' <span class="hint">Repère : « A » a pour code 65.</span>':' <span class="hint">Repère : « a » a pour code 97.</span>');
+      if(q.kind==='digit')return 'Quel est le code ASCII du caractère <span class="math">« '+q.d+' »</span> (le chiffre, pas le nombre) ?';
+      if(q.kind==='case'){
+        const a=q.up2lo?UP.charAt(q.i):UP.charAt(q.i).toLowerCase(),b=q.up2lo?a.toLowerCase():a.toUpperCase();
+        if(q.bin)return 'Le caractère « '+a+' » est codé <span class="math">'+gb(q.code,8)+'</span>. Quel est le codage de « '+b+' » ?';
+        return 'Le caractère « '+a+' » a pour code ASCII '+q.code+'. Quel est le code ASCII de « '+b+' » ?';
+      }
+      if(q.kind==='word')return 'Quel mot est codé en ASCII (un octet par caractère) par les octets suivants ?<span class="bits">'+q.bytes+'</span>';
+      return q.ask==='can'?'Laquelle de ces phrases peut être codée <strong>entièrement en ASCII</strong> ?':'Laquelle de ces phrases <strong>ne peut pas</strong> être codée en ASCII ?';
+    },
+    explain(q){
+      const UP='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      if(q.kind==='ord'){
+        if(/\d/.test(q.c))return 'Les chiffres sont rangés dans l’ordre à partir de 48 : « 0 » = 48, donc « '+q.c+' » = 48 + '+q.c+' = <strong>'+q.code+'</strong>.';
+        const up=q.c===q.c.toUpperCase(),base=up?65:97;
+        return 'Les lettres se suivent dans l’ordre alphabétique : les '+(up?'majuscules commencent à 65 (« A »)':'minuscules commencent à 97 (« a »)')+'.<br>« '+q.c+' » est la lettre n° '+(q.code-base+1)+' : '+base+' + '+(q.code-base)+' = <strong>'+q.code+'</strong>.<br>Python : <code class="py">ord(\''+q.c+'\')</code> renvoie '+q.code+'.';
+      }
+      if(q.kind==='chr'){
+        const up=q.code<97,base=up?65:97;
+        return 'Les '+(up?'majuscules':'minuscules')+' commencent à '+base+'. '+q.code+' − '+base+' = '+(q.code-base)+' : on avance de '+(q.code-base)+' lettre'+(q.code-base>1?'s':'')+' après « '+(up?'A':'a')+' », c’est <strong>« '+q.c+' »</strong>.<br>Python : <code class="py">chr('+q.code+')</code> renvoie <code class="py">\''+q.c+'\'</code>.';
+      }
+      if(q.kind==='digit')return 'Le caractère « '+q.d+' » n’est pas le nombre '+q.d+' : les chiffres sont codés de 48 (« 0 ») à 57 (« 9 »). Le code est 48 + '+q.d+' = <strong>'+q.code+'</strong>. En binaire, les 4 bits de poids faible donnent la valeur du chiffre : '+gb(q.code,8)+'.';
+      if(q.kind==='case'){
+        const tg=q.up2lo?q.code+32:q.code-32;
+        return 'Une majuscule et la minuscule correspondante diffèrent de 32 = 2<sup>5</sup> : on '+(q.up2lo?'ajoute':'retire')+' 32, ce qui ne modifie qu’<strong>un seul bit</strong> (le 6<sup>e</sup> en partant de la droite).<br>'+q.code+' '+(q.up2lo?'+':'−')+' 32 = <strong>'+(q.bin?gb(tg,8)+' = ':'')+tg+'</strong>.'+(q.bin?'<br>'+gb(q.code,8)+' → '+gb(tg,8)+' : seul le bit de rang 5 change.':'');
+      }
+      if(q.kind==='word'){
+        const parts=q.bytes.split(' ').reduce(function(acc,b,i){if(i%2===0)acc.push(b);else acc[acc.length-1]+=' '+b;return acc;},[]);
+        const letters=q.w.split('').map(function(c){const code=c.charCodeAt(0);return toBin(code,8).slice(0,4)+' '+toBin(code,8).slice(4)+' = '+code+' → « '+(c===' '?'espace':c)+' »';});
+        return 'On convertit chaque octet en décimal, puis on utilise les repères (A = 65, a = 97, espace = 32, 0 = 48) :<br>'+letters.join('<br>')+'<br>Mot : <strong>'+q.w+'</strong>. Attention à la casse : un seul bit sépare « G » de « g ».';
+      }
+      const bad=function(s){const m=s.match(/[^\x00-\x7F]/g);return m?m.filter(function(c,i,a){return a.indexOf(c)===i;}):[];};
+      const lines=q.opts.map(function(s){const b=bad(s);return '« '+s+' » : '+(b.length?'contient '+b.map(function(c){return '« '+c+' »';}).join(', ')+', absent de la table ASCII.':'que des caractères ASCII.');});
+      return 'L’ASCII (7 bits, 128 caractères) a été défini pour l’anglais : ni lettres accentuées, ni « ç », ni « € », ni « œ », et même l’apostrophe typographique « ’ » en est absente.<br>'+lines.join('<br>')+'<br>Pour coder ces textes, il faut ISO 8859 ou Unicode (UTF-8).';
+    }
+  }),
+
+  /* ---------- Python ---------- */
+  python:mode({
+    label:'Python : bin, hex, int, ord, chr',desc:'Prévoir le résultat de petites expressions Python sur les bases et les caractères.',target:{facile:20,moyen:30,difficile:45},mono:true,
+    gen(L){
+      const lv=L.key,UP='ABCDEFGHIJKLMNOPQRSTUVWXYZ',LO=UP.toLowerCase(),q$=function(s){return '\''+s+'\'';};
+      const G={
+        bin(a,b){const n=rnd(a,b),s=n.toString(2);
+          return {code:'bin('+n+')',ok:q$('0b'+s),c:[q$(s),q$('0x'+n.toString(16)),q$('0b'+toBin(n+1)),q$('0b'+rev(s)),'0b'+s],e:'<code class="py">bin(n)</code> renvoie une <strong>chaîne de caractères</strong> : le préfixe <code class="py">0b</code> suivi de l’écriture binaire de '+n+' ('+s+'), sans zéros inutiles au début. Les guillemets montrent que c’est une chaîne.'};},
+        hex(a,b){const n=rnd(a,b),s=n.toString(16);
+          return {code:'hex('+n+')',ok:q$('0x'+s),c:[q$('0x'+s.toUpperCase()),q$('0b'+n.toString(2)),q$('0x'+String(n)),q$('0x'+(n+16).toString(16)),'0x'+s],e:'<code class="py">hex(n)</code> renvoie une chaîne : le préfixe <code class="py">0x</code> suivi de l’écriture hexadécimale de '+n+' ('+s.toUpperCase()+'), avec les lettres en <strong>minuscules</strong>.'};},
+        lit2(){const n=rnd(5,15),s=toBin(n);
+          return {code:'0b'+s,ok:String(n),c:[String(parseInt(s,10)),q$('0b'+s),String(n+1),String(n-1),String(parseInt(rev(s),2))],e:'Le préfixe <code class="py">0b</code> indique à Python un entier écrit en base 2 ; la console l’affiche en décimal : '+s+' = '+n+'.'};},
+        int2(){const n=rnd(10,200),s=toBin(n);
+          return {code:'int(\''+s+'\', 2)',ok:String(n),c:[s,String(n+1),String(n-1),String(parseInt(rev(s),2)),q$(String(n))],e:'<code class="py">int(chaîne, 2)</code> lit la chaîne comme un nombre en base 2 et renvoie un <strong>entier</strong> : '+s+' = '+n+'.'};},
+        lit16(){const n=rnd(16,255),h=hexOf(n),dec=h.split('').reduce(function(a,c){return a*10+HX.indexOf(c);},0);
+          return {code:'0x'+h,ok:String(n),c:[q$('0x'+h.toLowerCase()),String(dec),String(n+1),String(n-16),h],e:'<code class="py">0x'+h+'</code> est un entier écrit en hexadécimal : '+h.split('').map(function(c){return HX.indexOf(c);}).join(' × 16 + ')+' = '+n+'. La console l’affiche en décimal.'};},
+        ord1(){const i=rnd(0,25),c=LO.charAt(i);
+          return {code:'ord(\''+c+'\')',ok:String(97+i),c:[String(65+i),String(i+1),String(98+i),String(96+i),q$(String(97+i))],e:'<code class="py">ord(c)</code> renvoie le code (un entier) du caractère. Les minuscules commencent à 97 (« a »), les majuscules à 65 : « '+c+' » est la lettre n° '+(i+1)+', donc '+(97+i)+'.'};},
+        ordd(){const d=rnd(1,9);
+          return {code:'ord(\''+d+'\')',ok:String(48+d),c:[String(d),'48','57',String(49+d),q$(String(d))],e:'<code class="py">\''+d+'\'</code> est le caractère « '+d+' », pas le nombre '+d+' : son code ASCII est 48 + '+d+' = '+(48+d)+'.'};},
+        chr1(){const up=Math.random()<0.5,i=rnd(0,25),ch=(up?UP:LO).charAt(i),n=(up?65:97)+i;
+          return {code:'chr('+n+')',ok:q$(ch),c:[q$((up?UP:LO).charAt(i+1)||'Z'),q$((up?UP:LO).charAt(Math.max(0,i-1))),q$((up?LO:UP).charAt(i)),String(n),ch],e:'<code class="py">chr(n)</code> renvoie le caractère de code n (une chaîne d’un caractère) : '+n+' − '+(up?65:97)+' = '+i+', on avance de '+i+' lettre'+(i>1?'s':'')+' après « '+(up?'A':'a')+' » : « '+ch+' ».'};},
+        ctl(){const t=pick([[10,'\\n','retour à la ligne'],[9,'\\t','tabulation']]),o=t[0]===10?[9,'\\t']:[10,'\\n'];
+          return {code:'chr('+t[0]+')',ok:q$(t[1]),c:[q$(o[1]),q$(' '),q$('\\r'),String(t[0])],e:'<code class="py">chr('+t[0]+')</code> est un caractère de contrôle : le '+t[2]+', affiché <code class="py">\''+t[1]+'\'</code>. L’autre caractère classique est '+(t[0]===10?'la tabulation (<code class="py">chr(9)</code> donne <code class="py">\'\\t\'</code>)':'le retour à la ligne (<code class="py">chr(10)</code> donne <code class="py">\'\\n\'</code>)')+'.'};},
+        slice(){const n=rnd(16,255),s=n.toString(2);
+          return {code:'bin('+n+')[2:]',ok:q$(s),c:[q$('0b'+s),s,q$(s.slice(1)),q$('0b'+s).replace('0b','0b0'),q$(String(n))],e:'<code class="py">bin('+n+')</code> vaut <code class="py">\'0b'+s+'\'</code> ; <code class="py">[2:]</code> retire les deux premiers caractères (le préfixe <code class="py">0b</code>) et garde une chaîne : <code class="py">\''+s+'\'</code>.'};},
+        int16(){const n=rnd(30,255),h=hexOf(n),dec=h.split('').reduce(function(a,c){return a*10+HX.indexOf(c);},0);
+          return {code:'int(\''+h+'\', 16)',ok:String(n),c:[String(dec),String(parseInt(rev(h),16)),String(n+16),String(n-1),q$(String(n))],e:'<code class="py">int(chaîne, 16)</code> lit la chaîne comme un nombre hexadécimal : '+h.split('').map(function(c,i){return HX.indexOf(c)+' × 16<sup>'+(h.length-1-i)+'</sup>';}).join(' + ')+' = '+n+'.'};},
+        mix(){const a=rnd(3,15),b=rnd(10,40);
+          return {code:'0b'+toBin(a)+' + 0x'+hexOf(b),ok:String(a+b),c:[String(a+b+1),String(a+b-1),String(a)+String(b),String(parseInt(toBin(a),10)+b),q$('0b'+toBin(a+b))],e:'Python convertit chaque littéral en entier : 0b'+toBin(a)+' = '+a+' et 0x'+hexOf(b)+' = '+b+'. La somme est '+(a+b)+', affichée en décimal.'};},
+        len(){const n=pick([7,15,16,31,64,100,255]),k=bitlen(n);
+          return {code:'len(bin('+n+'))',ok:String(k+2),c:[String(k),String(k+1),String(k+3),String(n)],e:'<code class="py">bin('+n+')</code> est la chaîne <code class="py">\'0b'+n.toString(2)+'\'</code> : 2 caractères de préfixe plus '+k+' chiffres binaires, soit <strong>'+(k+2)+'</strong> caractères.'};},
+        chrord(){const i=rnd(0,25),low=Math.random()<0.5,c=(low?LO:UP).charAt(i),t=(low?UP:LO).charAt(i);
+          return {code:'chr(ord(\''+c+'\') '+(low?'−':'+')+' 32)',ok:q$(t),c:[q$(c),q$((low?UP:LO).charAt(Math.min(25,i+1))),q$((low?UP:LO).charAt(Math.max(0,i-1))),String((low?65:97)+i)],e:'<code class="py">ord(\''+c+'\')</code> vaut '+(low?97+i:65+i)+' ; '+(low?'− 32':'+ 32')+' donne '+((low?97:65)+i+(low?-32:32))+', et <code class="py">chr</code> renvoie le caractère correspondant : « '+t+' ». Passer de minuscule à majuscule revient à retirer 32.'};},
+        pow2(){const k=rnd(4,8);
+          return {code:'bin(2**'+k+')',ok:q$('0b1'+'0'.repeat(k)),c:[q$('0b1'+'0'.repeat(k-1)),q$('0b1'+'0'.repeat(k+1)),q$('0b'+'1'.repeat(k)),q$('0b'+'1'.repeat(k+1))],e:'2<sup>'+k+'</sup> = '+Math.pow(2,k)+' s’écrit en binaire avec un 1 suivi de '+k+' zéros : <code class="py">\'0b1'+'0'.repeat(k)+'\'</code>.'};},
+        ordsub(){const d=rnd(2,9);
+          return {code:'ord(\''+d+'\') - ord(\'0\')',ok:String(d),c:[String(48+d),String(d+1),String(d-1),String(57-d)],e:'Les chiffres sont codés de 48 à 57 : ord(\''+d+'\') = '+(48+d)+' et ord(\'0\') = 48. La différence est '+d+', la valeur du chiffre. C’est la méthode pour passer d’un caractère chiffre à un entier.'};}
+      };
+      const picks=lv==='facile'?[function(){return G.bin(5,15);},G.lit2,function(){return G.hex(10,31);}]
+        :(lv==='moyen'?[function(){return G.bin(16,255);},function(){return G.hex(32,255);},G.int2,G.lit16,G.ord1,G.ordd,G.chr1,G.ctl,G.slice]
+        :[G.int16,G.mix,G.len,G.chrord,G.pow2,G.ordsub,G.slice,G.int2,function(){return G.bin(100,1023);}]);
+      const it=pick(picks)();
+      const o=mkOpts(it.ok,it.c.filter(function(c){return c!==it.ok;}),function(){return String(rnd(2,99));});
+      return {m:'python',code:it.code,e:it.e,opts:o.opts,correct:o.correct};
+    },
+    prompt:q=>'Que renvoie l’expression Python <code class="py">'+esc(q.code)+'</code> dans la console ?',
+    explain:q=>q.e
+  }),
+
+  /* ---------- Questions de cours ---------- */
+  cours:mode({
+    label:'Questions de cours',desc:'Vocabulaire et résultats du cours : bits, octets, ASCII, Unicode, IEEE-754, Python.',target:{facile:15,moyen:20,difficile:25},txt:true,
+    gen(L){
+      const max=L.key==='facile'?1:(L.key==='moyen'?2:3);
+      const pool=BANK.filter(function(b){return b[0]<=max;});
+      const b=pick(pool);
+      const o=mkOpts(b[2],b[3],function(){return null;});
+      return {m:'cours',t:b[1],e:b[4],opts:o.opts,correct:o.correct};
+    },
+    prompt:q=>q.t,
+    explain:q=>q.e
+  })
+};
+
+/* [niveau, question, bonne réponse, 3 mauvaises, explication] */
+const BANK=[
+ [1,'Que signifie « bit » ?','Un chiffre binaire, 0 ou 1',['Un mot de 8 chiffres binaires','Un chiffre hexadécimal','Un caractère ASCII'],'Bit vient de <em>binary digit</em>. Un octet (byte) est un mot de 8 bits.'],
+ [1,'Combien de bits contient un octet ?','8',['4','16','10'],'Un octet est un mot binaire de 8 bits : il code 2<sup>8</sup> = 256 valeurs, de 0 à 255.'],
+ [1,'Combien de chiffres différents utilise la base 16 ?','16 : les chiffres de 0 à 9 puis les lettres A à F',['15 : les chiffres de 1 à 9 puis A à F','10 : les chiffres de 0 à 9','8 : les chiffres de 0 à 7'],'En base N, on a besoin de N chiffres, de 0 à N − 1. En base 16 : 0 à 9, puis A (10), B (11), C (12), D (13), E (14), F (15).'],
+ [1,'Quelle valeur représente le chiffre hexadécimal F ?','15',['16','6','14'],'A = 10, B = 11, C = 12, D = 13, E = 14, F = 15.'],
+ [1,'Combien de bits correspondent à un chiffre hexadécimal ?','4',['2','8','16'],'16 = 2<sup>4</sup> : un chiffre hexadécimal équivaut à exactement 4 chiffres binaires.'],
+ [1,'Combien de valeurs différentes peut-on coder sur un octet (entiers naturels) ?','256',['255','128','8'],'2<sup>8</sup> = 256 valeurs, de 0 à 255 (il y a 255 comme plus grande valeur, mais 256 valeurs au total).'],
+ [1,'Quel préfixe indique un nombre écrit en binaire en Python ?','0b',['0x','0d','#'],'<code class="py">0b1011</code> est le nombre 11. Le préfixe <code class="py">0x</code> sert à l’hexadécimal.'],
+ [1,'Quel préfixe indique un nombre écrit en hexadécimal en Python ?','0x',['0b','0h','$'],'<code class="py">0x2d</code> est le nombre 45.'],
+ [1,'Sur combien de bits est défini le code ASCII ?','7 bits',['8 bits','16 bits','32 bits'],'L’ASCII est un code sur 7 bits : 2<sup>7</sup> = 128 codages possibles. En pratique chaque caractère occupe un octet.'],
+ [1,'Combien de caractères le code ASCII permet-il de coder ?','128',['256','64','65 536'],'7 bits donnent 2<sup>7</sup> = 128 codages (dont 33 caractères de contrôle).'],
+ [1,'Combien de bits occupe un flottant en simple précision (IEEE-754) ?','32',['16','64','8'],'Simple précision : 32 bits (1 de signe, 8 d’exposant, 23 de mantisse). Double précision : 64 bits.'],
+ [1,'Combien de bits occupe un flottant en double précision (IEEE-754) ?','64',['32','128','52'],'Double précision : 1 bit de signe, 11 d’exposant, 52 de mantisse, soit 64 bits.'],
+ [1,'Dans l’écriture d’un flottant, que représente l’exposant ?','La puissance de 2 par laquelle on multiplie : il positionne la virgule',['Le signe du nombre','Les chiffres significatifs du nombre','Le nombre total de bits utilisés'],'Un flottant se décompose en signe s, mantisse m (les chiffres significatifs) et exposant e (la position de la virgule) : (−1)<sup>s</sup> × m × 2<sup>e</sup>.'],
+ [1,'Quel est le bit de poids fort d’un mot binaire ?','Le bit le plus à gauche',['Le bit le plus à droite','Le premier bit égal à 1 en partant de la droite','Le bit du milieu'],'Le bit de poids faible est celui de droite (rang 0), le bit de poids fort celui de gauche.'],
+ [1,'Pour un entier relatif codé en complément à 2, que donne le bit de poids fort ?','Le signe : 1 pour un négatif, 0 pour un positif ou nul',['Rien de particulier : c’est un bit de valeur comme les autres','La parité du nombre','Un bit de contrôle d’erreur'],'Le bit de poids fort indique le signe : s’il vaut 1 le nombre est négatif, s’il vaut 0 il est positif ou nul.'],
+ [1,'Quelle expression Python donne l’écriture binaire de 45 ?','bin(45)',['hex(45)','int(45, 2)','ord(45)'],'<code class="py">bin(45)</code> renvoie la chaîne <code class="py">\'0b101101\'</code>.'],
+ [1,'Quelle fonction Python donne le code d’un caractère ?','ord',['chr','bin','int'],'<code class="py">ord(\'a\')</code> renvoie 97. La fonction inverse est <code class="py">chr</code> : <code class="py">chr(97)</code> renvoie <code class="py">\'a\'</code>.'],
+ [1,'Quelle expression Python renvoie le caractère de code 65 ?','chr(65)',['ord(65)','bin(65)','str(65)'],'<code class="py">chr(65)</code> renvoie <code class="py">\'A\'</code>.'],
+ [1,'Les lettres accentuées (é, à…) existent-elles dans la table ASCII ?','Non : l’ASCII a été défini pour écrire des textes en anglais',['Oui, avec des codes de 128 à 255','Oui, mais seulement en majuscules','Seulement « é »'],'Il faut une extension (ISO 8859, avec 8 bits) ou Unicode pour écrire en français.'],
+ [1,'Quelle base est utilisée en électronique numérique et en informatique ?','La base 2 (binaire)',['La base 60 (sexagésimale)','La base 20 (vicésimale)','La base 12 (duodécimale)'],'La base 60 vient des Sumériens, la base 20 des Gaulois et des Mayas, la base 12 sert à mesurer le temps. En informatique : base 2, et base 16 pour la compacter.'],
+ [2,'Pourquoi utilise-t-on l’hexadécimal en informatique ?','Il écrit les mots binaires de façon compacte : 1 chiffre hexa = 4 bits',['Les processeurs calculent directement en base 16','Il permet de coder plus de valeurs que le binaire sur le même nombre de bits','Il est plus précis que le binaire pour les nombres à virgule'],'16 est une puissance de 2 : la conversion binaire ↔ hexadécimal se fait par blocs de 4 bits. On l’utilise pour les grands entiers et les adresses (réseaux, électronique).'],
+ [2,'Que fait le complément à 1 d’un mot binaire ?','Il remplace les 1 par des 0 et les 0 par des 1',['Il ajoute 1 au mot','Il décale tous les bits d’un rang vers la gauche','Il supprime les zéros inutiles à gauche'],'Le complément à 1 est le NON logique appliqué à chaque bit. Le complément à 2 s’obtient en ajoutant ensuite 1.'],
+ [2,'Comment obtient-on l’écriture de −n en complément à 2 à partir de celle de n ?','On prend le complément à 1, puis on ajoute 1',['On ajoute 1, puis on prend le complément à 1','On met seulement le bit de poids fort à 1','On inverse seulement le bit de poids fort'],'Exemple sur 8 bits : 8 = 0000 1000, complément à 1 : 1111 0111, + 1 : 1111 1000 = −8.'],
+ [2,'Qu’est-ce qu’un dépassement de capacité (overflow) ?','Un résultat qui ne tient pas dans le nombre de bits prévu',['Une erreur de syntaxe dans le programme','Un calcul qui dure trop longtemps','Une coupure d’alimentation pendant le calcul'],'Sur n bits, l’addition des codages réalise la somme modulo 2<sup>n</sup> : 255 + 1 donne 0 sur 8 bits.'],
+ [2,'Que s’est-il passé lors du vol 501 d’Ariane 5 (1996) ?','Une valeur (accélération ≈ 300) ne tenait pas sur la variable de 8 bits : dépassement de capacité',['Une division par zéro dans le logiciel de guidage','Un nombre négatif a été lu comme un nombre positif','Le moteur principal a dépassé sa température maximale'],'8 bits codent de 0 à 255. L’accélération d’Ariane 5 pouvait atteindre 300 = (100101100)<sub>2</sub>, qui demande 9 bits (maximum 511).'],
+ [2,'Qu’est-ce qu’un nombre dyadique ?','Un nombre de la forme a/2<sup>n</sup>, avec a entier relatif et n entier',['Un nombre de la forme a/10<sup>n</sup>','Un nombre entier pair','Un nombre qui s’écrit avec exactement deux chiffres'],'Un nombre dyadique a un développement binaire fini : 13/2<sup>2</sup> = 3,25 = (11,01)<sub>2</sub>. Un nombre décimal a/10<sup>n</sup> n’est pas toujours dyadique.'],
+ [2,'Comment s’écrit 0,1 en base 2 ?','Avec une infinité de chiffres : 0,0001100110011…',['(0,1)<sub>2</sub>, exactement','0,0001 exactement','0,01 exactement'],'0,1 = 1/10 et 10 n’est pas une puissance de 2 : 0,1 n’est pas dyadique. Sa représentation en machine est tronquée.'],
+ [2,'Pourquoi 0.1 + 0.1 + 0.1 donne-t-il 0.30000000000000004 en Python ?','0,1 n’a pas de développement binaire fini : sa représentation est tronquée',['Python se trompe dans l’addition des entiers','Les flottants sont toujours exacts jusqu’à 15 décimales','Le résultat est d’abord calculé en base 16'],'Les erreurs de représentation de 0,1 (tronqué) s’accumulent dans les opérations.'],
+ [2,'Dans la norme IEEE-754, pourquoi le premier bit de la mantisse n’est-il pas stocké ?','En base 2 il vaut toujours 1 (le cas de 0 est traité à part)',['Il vaut toujours 0','Il sert déjà de bit de signe','Il est mémorisé dans l’exposant'],'La mantisse est écrite 1,xxx : le 1 avant la virgule est implicite, ce qui gagne un bit de précision.'],
+ [2,'Quelle différence y a-t-il entre l’ASCII et la norme ISO 8859 ?','ISO 8859 utilise 8 bits (256 caractères) et garde l’ASCII pour les 128 premiers',['ISO 8859 utilise 16 bits pour chaque caractère','ISO 8859 supprime les lettres majuscules','Il n’y a aucune différence'],'ISO 8859 ajoute des caractères (accents, ç…) avec plusieurs tables ISO-8859-n, compatibles entre elles pour les 128 premiers codes.'],
+ [2,'Que désigne un « point de code » Unicode ?','Le numéro (entier positif) associé à un caractère',['Le nombre de bits utilisés pour coder le caractère','Un caractère de contrôle','La police d’affichage du caractère'],'Unicode associe à chaque caractère un nom unique et un numéro, noté U+xxxx.'],
+ [2,'En ASCII, comment passe-t-on d’une majuscule à la minuscule correspondante ?','On ajoute 32 (un seul bit change)',['On ajoute 26','On retire 32','On ajoute 1'],'« G » = 71 = 0100 0111 devient « g » = 103 = 0110 0111. Retirer 32 ferait l’inverse (minuscule → majuscule).'],
+ [2,'Qu’est-ce que l’UTF-8 ?','Un encodage d’Unicode qui utilise de 1 à 4 octets par caractère',['Un encodage qui utilise toujours exactement 8 bits','Une version de l’ASCII sur 8 bits','Un encodage qui utilise toujours 4 octets'],'UTF-8 est le format le plus utilisé. Il est compatible avec l’ASCII : les 128 premiers caractères tiennent sur 1 octet.'],
+ [2,'Combien d’octets occupe un caractère ASCII (code inférieur à 128) en UTF-8 ?','1 octet',['2 octets','4 octets','7 octets'],'UTF-8 est compatible avec l’ASCII : les 128 premiers caractères sont représentés sur 1 octet, comme en ASCII.'],
+ [3,'Sur n bits, en complément à 2, quelles valeurs peut-on représenter ?','De −2<sup>n−1</sup> à 2<sup>n−1</sup> − 1',['De −2<sup>n</sup> à 2<sup>n</sup> − 1','De −2<sup>n−1</sup> + 1 à 2<sup>n−1</sup>','De 0 à 2<sup>n</sup> − 1'],'Il y a 2<sup>n</sup> mots : la moitié pour les négatifs (−2<sup>n−1</sup> à −1), l’autre moitié pour 0 et les positifs (0 à 2<sup>n−1</sup> − 1). Sur 8 bits : −128 à 127.'],
+ [3,'Sur 8 bits en complément à 2, que représente le mot 1000 0000 ?','−128',['−0','128','−127'],'C’est le plus petit relatif représentable, −2<sup>7</sup>. Il n’y a pas de « −0 » en complément à 2.'],
+ [3,'En complément à 2 sur N bits, l’écriture binaire d’un entier négatif n est celle de…','n + 2<sup>N</sup>',['−n','n − 2<sup>N</sup>','2n'],'Exemple : −8 sur 8 bits s’écrit 1111 1000 = 248 = −8 + 2<sup>8</sup>.'],
+ [3,'Combien de caractères de contrôle compte la table ASCII ?','33',['26','10','128'],'Les 128 codes comprennent 33 caractères de contrôle (dont l’espace ou la fin de ligne) et les caractères imprimables.'],
+ [3,'Quelle est la capacité maximale de la norme Unicode (ISO-10646) ?','2<sup>32</sup> caractères, soit plus de 4 milliards',['2<sup>16</sup> caractères','2<sup>8</sup> caractères','2<sup>7</sup> caractères'],'Les points de code sont codés sur 4 octets (32 bits) au maximum.'],
+ [3,'Quels sont les codes ASCII des chiffres « 0 » à « 9 » ?','De 48 à 57',['De 0 à 9','De 65 à 74','De 97 à 106'],'« 0 » = 48, « 9 » = 57. Les majuscules vont de 65 à 90, les minuscules de 97 à 122.'],
+ [3,'Pourquoi 255 + 1 peut-il renvoyer 0 sur certaines machines ?','Les entiers y sont codés sur 8 bits : l’addition se fait modulo 256',['Le zéro est le successeur de 255 en Python','Le nombre 256 est interdit en informatique','Le bit de signe est remis à zéro'],'Sur n bits l’addition des codages réalise la somme modulo 2<sup>n</sup> : 255 + 1 = 256 ≡ 0 (modulo 256).'],
+ [3,'Pourquoi l’exposant d’un flottant est-il stocké « décalé » (de 127 en simple précision) ?','Pour pouvoir stocker des exposants négatifs sans bit de signe',['Pour gagner un bit de mantisse','Pour que le nombre soit toujours positif','Pour coder l’infini'],'On stocke E + 127 : un entier positif entre 0 et 255 sur 8 bits, alors que E peut être négatif (nombres inférieurs à 1).'],
+ [3,'En pratique, combien de mémoire occupe un caractère ASCII ?','1 octet : le 8<sup>e</sup> bit ne sert pas à coder le caractère',['7 bits exactement','2 octets','4 octets'],'Même si 7 bits suffisent pour les 128 caractères, chaque caractère occupe un octet en mémoire.']
+];
+
+function targetFor(q){return MODES[q.m].target[q.level||'moyen'];}
+function qKey(q){return JSON.stringify(q,function(k,v){return (k==='opts'||k==='correct')?undefined:v;});}
+/* ==LOGIC-END== */
+
+/* ------------------------------------------------------------------ */
+/* Interface                                                           */
+/* ------------------------------------------------------------------ */
+const $=id=>document.getElementById(id);
+function fmtTime(sec){sec=Math.round(sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+
+const store=(function(){
+  let ok=true;const mem={};
+  try{localStorage.setItem('__t','1');localStorage.removeItem('__t');}catch(e){ok=false;}
+  return {
+    ok:ok,
+    get(k,d){try{const v=ok?localStorage.getItem('nsi1:'+k):mem[k];return v==null?d:JSON.parse(v);}catch(e){return d;}},
+    set(k,v){const s=JSON.stringify(v);try{if(ok)localStorage.setItem('nsi1:'+k,s);else mem[k]=s;}catch(e){mem[k]=s;}}
+  };
+})();
+
+const S={kind:'normal',timed:true,mode:'mixte',level:'moyen',n:10,qs:[],i:0,results:[],active:0,qStart:0,state:'idle',timer:null,autoNext:null,meta:{}};
+
+function show(id){
+  ['home','quiz','results','progress'].forEach(function(s){$(s).hidden=(s!==id);});
+  window.scrollTo(0,0);
+  if(id!=='quiz'){const h=$(id).querySelector('h1,h2');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}}
+}
+function checked(name){const e=document.querySelector('input[name="'+name+'"]:checked');return e?e.value:null;}
+function setChecked(name,val){const e=document.querySelector('input[name="'+name+'"][value="'+val+'"]');if(e)e.checked=true;}
+
+/* ---------- Accueil ---------- */
+function buildHome(){
+  const items=MODE_KEYS.map(function(k){return {k:k,label:MODES[k].label,desc:MODES[k].desc,t:true};});
+  items.push({k:'mixte',label:'Mixte',desc:'Un peu de tout, dans le désordre : le plus proche d’un contrôle.',t:null});
+  $('modeGrid').innerHTML=items.map(function(it){
+    return '<label class="mode"><input type="radio" name="mode" value="'+it.k+'"><span class="mbody"><strong>'+it.label+'</strong><small>'+it.desc+'</small><em'+(it.t?' data-t="'+it.k+'">':'>')+(it.t?'':'Objectif selon la question')+'</em></span></label>';
+  }).join('');
+  const prefs=store.get('prefs',{});
+  const qp=new URLSearchParams(location.search);
+  const mode=qp.get('mode')||prefs.mode||'mixte';
+  const level=qp.get('level')||prefs.level||'moyen';
+  const n=qp.get('n')||String(prefs.n||10);
+  setChecked('mode',(mode==='mixte'||MODES[mode])?mode:'mixte');
+  setChecked('level',LEVELS[level]?level:'moyen');
+  setChecked('len',['5','10','15'].indexOf(n)>=0?n:'10');
+  setChecked('timed',prefs.timed===false?'0':'1');
+  updateHint();updateBookBtn();
+  $('storeNote').hidden=store.ok;
+}
+function updateHint(){const l=checked('level');$('levelHint').textContent=LEVELS[l].desc+' Objectifs de temps '+(l==='facile'?'plus courts.':(l==='difficile'?'plus longs.':'standard.'));
+  document.querySelectorAll('#modeGrid em[data-t]').forEach(function(e){e.textContent='Objectif : '+MODES[e.dataset.t].target[l]+' s par question';});}
+function updateBookBtn(){const n=store.get('book',[]).length;$('bookBtn').textContent='Carnet d’erreurs ('+n+')';$('bookBtn').disabled=n===0;}
+
+function makeQuestions(mode,level,n){
+  const L=LEVELS[level],out=[],seen=new Set();
+  let pool=[];
+  for(let i=0;i<n;i++){
+    let m=mode;
+    if(mode==='mixte'){if(!pool.length)pool=shuffle(MODE_KEYS.slice());m=pool.pop();}
+    let q,tries=0;
+    do{q=MODES[m].gen(L);q.level=level;tries++;}while(seen.has(qKey(q))&&tries<30);
+    seen.add(qKey(q));out.push(q);
+  }
+  return out;
+}
+
+function begin(kind,qs,meta){
+  S.kind=kind;S.qs=qs;S.i=0;S.results=[];S.active=0;S.meta=meta||{};
+  S.timed=checked('timed')!=='0';$('timers').hidden=!S.timed;
+  clearInterval(S.timer);S.timer=setInterval(tick,200);
+  show('quiz');showQuestion();
+}
+function startNormal(){
+  S.mode=checked('mode');S.level=checked('level');S.n=parseInt(checked('len'),10);
+  S.timed=checked('timed')!=='0';
+  store.set('prefs',{mode:S.mode,level:S.level,n:S.n,timed:S.timed});
+  begin('normal',makeQuestions(S.mode,S.level,S.n),{mode:S.mode,level:S.level});
+}
+function startBook(){
+  const b=store.get('book',[]).slice().sort(function(x,y){return x.ts-y.ts;}).slice(0,10);
+  if(!b.length)return;
+  begin('book',b.map(function(e){return JSON.parse(JSON.stringify(e.q));}),{});
+}
+
+/* ---------- Question ---------- */
+function showQuestion(){
+  clearTimeout(S.autoNext);
+  const q=S.qs[S.i],M=MODES[q.m];
+  $('qNum').textContent='Question '+(S.i+1)+' / '+S.qs.length;
+  $('qMode').textContent=M.label;
+  $('pfill').style.width=(S.i/S.qs.length*100)+'%';
+  const pr=$('qPrompt');
+  pr.innerHTML=M.prompt(q);
+  $('feedback').innerHTML='';
+  const cbox=$('qChoices');cbox.innerHTML='';
+  M.choices(q).forEach(function(t,i){
+    const b=document.createElement('button');b.type='button';b.className='choice'+(M.mono?' mono':'')+(M.txt?' txt':'');b.dataset.i=String(i);
+    b.innerHTML='<span class="ltr" aria-hidden="true">'+'ABCD'.charAt(i)+'</span>'+(M.txt?t:esc(t));
+    b.setAttribute('aria-label','Réponse '+'ABCD'.charAt(i)+' : '+b.textContent.replace(/^[A-D]/,''));
+    cbox.appendChild(b);
+  });
+  S.state='answering';S.qStart=performance.now();
+  tick();
+  pr.setAttribute('tabindex','-1');pr.focus({preventScroll:true});
+}
+
+function tick(){
+  if(S.state!=='answering')return;
+  const now=performance.now(),qt=(now-S.qStart)/1000;
+  $('tTotal').textContent=fmtTime(S.active+qt);
+  const t=$('tQ');t.textContent=Math.floor(qt)+' s';
+  t.classList.toggle('over',qt>targetFor(S.qs[S.i]));
+}
+
+/* Les réponses du mode « cours » contiennent du HTML (exposants) ; les autres sont du texte brut. */
+function answerHtml(M,q){return M.txt?q.opts[q.correct]:M.answer(q);}
+function givenHtml(M,q,ans){const t=M.choices(q)[ans.choice];return M.txt?t:esc(t);}
+function updateBook(q,ok){
+  let b=store.get('book',[]);const k=qKey(q);
+  const idx=b.findIndex(function(e){return qKey(e.q)===k;});
+  if(!ok){if(idx<0)b.unshift({q:q,ts:Date.now()});else b[idx].ts=Date.now();}
+  else if(S.kind!=='normal'&&idx>=0){b.splice(idx,1);}
+  store.set('book',b.slice(0,40));
+}
+
+function finish(ans){
+  if(S.state!=='answering')return;
+  S.state='feedback';
+  const q=S.qs[S.i],M=MODES[q.m];
+  const dt=(performance.now()-S.qStart)/1000;S.active+=dt;
+  const ok=!!M.check(q,ans);
+  S.results.push({q:q,ok:ok,given:givenHtml(M,q,ans),dt:dt});
+  updateBook(q,ok);
+  Array.prototype.forEach.call($('qChoices').querySelectorAll('button'),function(b,i){
+    b.disabled=true;
+    if(M.check(q,{choice:i}))b.classList.add('right');
+    else if(i===ans.choice)b.classList.add('wrong');
+  });
+  const last=S.i===S.qs.length-1;
+  const over=dt>targetFor(q)?' · plus long que l’objectif ('+targetFor(q)+' s)':'';
+  if(ok){
+    $('feedback').innerHTML='<div class="fb ok"><p><strong>✓ Correct</strong>'+(S.timed?' · '+dt.toFixed(1)+' s'+over:'')+'</p></div>';
+    S.autoNext=setTimeout(next,1500);
+  }else{
+    $('feedback').innerHTML='<div class="fb bad"><p><strong>✗ Pas tout à fait.</strong> Bonne réponse : <span class="'+(M.txt||M.mono?'':'math')+'">'+answerHtml(M,q)+'</span></p>'
+      +'<div class="explain">'+M.explain(q)+'</div>'
+      +'<button type="button" class="btn primary" id="nextBtn">'+(last?'Voir le bilan':'Suivant →')+'</button></div>';
+    $('nextBtn').addEventListener('click',next);
+    $('nextBtn').focus();
+  }
+}
+function next(){
+  if(S.state!=='feedback')return;
+  clearTimeout(S.autoNext);
+  S.i++;
+  if(S.i>=S.qs.length)return endSession();
+  showQuestion();
+}
+
+/* ---------- Bilan ---------- */
+function endSession(){
+  clearInterval(S.timer);S.state='idle';
+  const n=S.results.length,score=S.results.filter(function(r){return r.ok;}).length;
+  const total=S.active,avg=total/n;
+  const avgTarget=S.qs.reduce(function(s,q){return s+targetFor(q);},0)/n;
+  const acc=Math.round(score/n*100);
+  if(S.kind==='normal'){
+    const h=store.get('hist',[]);
+    h.push({t:Date.now(),mode:S.meta.mode,level:S.meta.level,n:n,score:score,sec:Math.round(total),timed:S.timed});
+    store.set('hist',h.slice(-60));
+  }
+  const title=S.kind==='book'?'Bilan du carnet d’erreurs':(S.kind==='retry'?'Bilan des erreurs refaites':'Bilan de la série');
+  $('resTitle').textContent=title;
+  $('resStats').innerHTML=
+    '<div class="stat"><b>'+score+' / '+n+'</b><span>bonnes réponses</span></div>'+
+    '<div class="stat"><b>'+acc+' %</b><span>précision</span></div>'+
+    (S.timed?'<div class="stat"><b>'+fmtTime(total)+'</b><span>temps total</span></div>'+
+      '<div class="stat"><b>'+avg.toFixed(0)+' s</b><span>par question (objectif ≈ '+Math.round(avgTarget)+' s)</span></div>':'');
+  let m;
+  if(!S.timed)m=acc===100?'Tout est juste. Tu peux passer au niveau au-dessus, ou refaire la série avec le chrono.':(acc>=80?'Bonne précision. Reprends les erreurs ci-dessous avec la méthode.':'Commence par refaire les erreurs ci-dessous, en suivant la méthode pas à pas.');
+  else if(acc===100&&avg<=avgTarget)m='Série juste et dans les temps. Tu peux passer au niveau au-dessus.';
+  else if(acc===100)m='Tout est juste. Prochain objectif : descendre vers '+Math.round(avgTarget)+' s par question.';
+  else if(acc>=80)m='Bonne précision. Reprends les erreurs ci-dessous, puis vise le temps.';
+  else m='Commence par la précision : refais les erreurs avant de chronométrer plus serré.';
+  $('resMsg').textContent=m;
+  const errs=S.results.filter(function(r){return !r.ok;});
+  $('resErrors').innerHTML=errs.length?'<h3>À retravailler ('+errs.length+')</h3>'+errs.map(function(r){
+    const M=MODES[r.q.m],cls=(M.txt||M.mono)?'':'math';
+    return '<div class="card err"><div>'+M.prompt(r.q)+'</div>'
+      +'<p style="margin:6px 0 0">Ta réponse : <span class="'+cls+'" style="font-size:1.05em">'+r.given+'</span><br>Attendu : <span class="'+cls+'" style="font-size:1.05em">'+answerHtml(M,r.q)+'</span></p>'
+      +'<details><summary>Voir la méthode</summary><div class="explain">'+M.explain(r.q)+'</div></details></div>';
+  }).join(''):'';
+  const act=$('resActions');act.innerHTML='';
+  function btn(label,cls,fn){const b=document.createElement('button');b.type='button';b.className='btn '+cls;b.textContent=label;b.addEventListener('click',fn);act.appendChild(b);}
+  if(errs.length)btn('Refaire les erreurs','primary',function(){begin('retry',errs.map(function(r){return JSON.parse(JSON.stringify(r.q));}),{});});
+  if(S.kind==='normal')btn('Nouvelle série','',function(){begin('normal',makeQuestions(S.meta.mode,S.meta.level,S.qs.length),S.meta);});
+  btn('Copier le bilan','ghost',function(){
+    const label=S.kind==='normal'?(S.meta.mode==='mixte'?'Mixte':MODES[S.meta.mode].label)+' ('+LEVELS[S.meta.level].label.toLowerCase()+')':title;
+    const text='NSI · Représentation des données · '+label+' : '+score+'/'+n+(S.timed?' · '+fmtTime(total)+' · '+avg.toFixed(0)+' s par question':' · sans chrono');
+    const done=function(){alert('Bilan copié.');};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){window.prompt('Copie ce texte :',text);});
+    else window.prompt('Copie ce texte :',text);
+  });
+  btn('Accueil','ghost',goHome);
+  show('results');
+  updateBookBtn();
+}
+
+/* ---------- Progression ---------- */
+function showProgress(){
+  const h=store.get('hist',[]),book=store.get('book',[]);
+  let html='';
+  if(!h.length){html+='<p class="lead">Pas encore de série enregistrée. Fais une première série pour voir ta progression ici.</p>';}
+  else{
+    const nQ=h.reduce(function(s,x){return s+x.n;},0),ok=h.reduce(function(s,x){return s+x.score;},0);
+    /* Les séries sans chrono ne comptent pas dans les temps moyens. */
+    const th=h.filter(function(x){return x.timed!==false;}),tQ=th.reduce(function(s,x){return s+x.n;},0),sec=th.reduce(function(s,x){return s+x.sec;},0);
+    const perQ=function(s,q){return q?(s/q).toFixed(0)+' s':'—';};
+    html+='<div class="stats">'
+      +'<div class="stat"><b>'+h.length+'</b><span>séries</span></div>'
+      +'<div class="stat"><b>'+nQ+'</b><span>questions</span></div>'
+      +'<div class="stat"><b>'+Math.round(ok/nQ*100)+' %</b><span>précision globale</span></div>'
+      +'<div class="stat"><b>'+perQ(sec,tQ)+'</b><span>par question</span></div></div>';
+    html+='<h3>Par type d’entraînement</h3><div class="tablewrap"><table><thead><tr><th>Type</th><th>Séries</th><th>Précision</th><th>Temps / question</th></tr></thead><tbody>';
+    const groups={};
+    h.forEach(function(x){const g=groups[x.mode]||(groups[x.mode]={n:0,q:0,ok:0,tq:0,sec:0});g.n++;g.q+=x.n;g.ok+=x.score;if(x.timed!==false){g.tq+=x.n;g.sec+=x.sec;}});
+    Object.keys(groups).forEach(function(k){
+      const g=groups[k];
+      html+='<tr><td>'+(k==='mixte'?'Mixte':(MODES[k]?MODES[k].label:esc(k)))+'</td><td>'+g.n+'</td><td>'+Math.round(g.ok/g.q*100)+' %</td><td>'+perQ(g.sec,g.tq)+'</td></tr>';
+    });
+    html+='</tbody></table></div>';
+    html+='<h3>Dernières séries</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Niveau</th><th>Score</th><th>Temps</th></tr></thead><tbody>';
+    h.slice(-10).reverse().forEach(function(x){
+      html+='<tr><td>'+new Date(x.t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+'</td><td>'+(x.mode==='mixte'?'Mixte':(MODES[x.mode]?MODES[x.mode].label:esc(x.mode)))+'</td><td>'+(LEVELS[x.level]?LEVELS[x.level].label:'')+'</td><td>'+x.score+'/'+x.n+'</td><td>'+(x.timed===false?'Sans chrono':fmtTime(x.sec))+'</td></tr>';
+    });
+    html+='</tbody></table></div>';
+  }
+  html+='<h3>Carnet d’erreurs</h3>';
+  if(!book.length)html+='<p class="lead">Le carnet est vide.</p>';
+  else{
+    const c={};book.forEach(function(e){c[e.q.m]=(c[e.q.m]||0)+1;});
+    html+='<p>'+book.length+' question'+(book.length>1?'s':'')+' à retravailler : '+Object.keys(c).map(function(k){return (MODES[k]?MODES[k].label.toLowerCase():esc(k))+' ('+c[k]+')';}).join(', ')+'.</p>'
+      +'<div class="row"><button class="btn primary" id="progBook" type="button">Travailler le carnet</button></div>';
+  }
+  $('progBody').innerHTML=html;
+  const pb=$('progBook');if(pb)pb.addEventListener('click',startBook);
+  show('progress');
+}
+/* Confirmation en deux clics dans la page : confirm() est bloqué dans certains contextes (iframe, dialogues désactivés). */
+function confirmClick(btn,label,action){
+  if(btn.dataset.armed){disarm(btn);action();return;}
+  btn.dataset.armed='1';btn.dataset.label=btn.textContent;btn.textContent=label;btn.classList.add('confirm');
+  btn._t=setTimeout(function(){disarm(btn);},3000);
+}
+function disarm(btn){if(!btn.dataset.armed)return;clearTimeout(btn._t);btn.textContent=btn.dataset.label;delete btn.dataset.armed;btn.classList.remove('confirm');}
+function goHome(){disarm($('quitBtn'));clearInterval(S.timer);clearTimeout(S.autoNext);S.state='idle';updateBookBtn();show('home');}
+
+/* ---------- Événements ---------- */
+$('startBtn').addEventListener('click',startNormal);
+$('bookBtn').addEventListener('click',startBook);
+$('progBtn').addEventListener('click',showProgress);
+$('brandBtn').addEventListener('click',function(){if(!$('quiz').hidden&&S.state!=='idle')confirmClick($('quitBtn'),'Confirmer ?',goHome);else goHome();});
+$('progHome').addEventListener('click',goHome);
+$('progReset').addEventListener('click',function(){confirmClick(this,'Confirmer l’effacement ?',function(){store.set('hist',[]);store.set('book',[]);showProgress();updateBookBtn();});});
+$('quitBtn').addEventListener('click',function(){confirmClick(this,'Confirmer ?',goHome);});
+$('levelSeg').addEventListener('change',updateHint);
+$('qChoices').addEventListener('click',function(e){const b=e.target.closest('button.choice');if(b&&S.state==='answering')finish({choice:parseInt(b.dataset.i,10)});});
+document.addEventListener('keydown',function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if($('quiz').hidden)return;
+  if(S.state==='feedback'&&e.key==='Enter'){e.preventDefault();next();return;}
+  if(S.state==='answering'){
+    let i=-1;
+    if(/^[1-4]$/.test(e.key))i=parseInt(e.key,10)-1;
+    else if(/^[a-dA-D]$/.test(e.key))i='abcd'.indexOf(e.key.toLowerCase());
+    const b=i>=0?$('qChoices').children[i]:null;
+    if(b){e.preventDefault();b.click();}
+  }
+});
+
+buildHome();
+// ==EXPOSE==
+})();
+</script>
+</body>
+</html>
