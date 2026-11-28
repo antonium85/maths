@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Maths · entraînements</title>
+<meta name="description" content="Entraînements chronométrés de maths et de NSI : choisis un chapitre, puis un type d'exercice, et lance une série.">
+<style>
+:root{
+  --bg:#f6f7fb;--surface:#ffffff;--text:#1c1f2b;--muted:#5b6275;--line:#dfe3ee;
+  --accent:#3f4fd8;--accent-ink:#ffffff;--accent-soft:#e8eaff;
+  --radius:14px;
+  --math:"Cambria Math","STIX Two Math","Latin Modern Math",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12141c;--surface:#1b1e29;--text:#eceef6;--muted:#a1a8bd;--line:#2c3144;
+    --accent:#8c97ff;--accent-ink:#10122a;--accent-soft:#252a4d}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;min-height:56px;font-weight:700}
+header.top span{color:var(--accent);margin-left:6px}
+main{padding:24px 0 56px}
+h1{font-size:1.6rem;line-height:1.2;margin:0 0 .3rem}
+.lead{color:var(--muted);margin:0 0 1rem}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.search{position:relative;margin-bottom:10px}
+.search input{width:100%;height:48px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);
+  padding:0 52px 0 44px;font:inherit;font-size:1rem;-webkit-appearance:none;appearance:none}
+.search input:focus{outline:none;border-color:var(--accent)}
+.search input::-webkit-search-cancel-button{display:none}
+.search svg{position:absolute;left:14px;top:14px;width:20px;height:20px;color:var(--muted);pointer-events:none}
+.search kbd{position:absolute;right:12px;top:11px;border:1px solid var(--line);border-radius:6px;padding:1px 9px;
+  font:13px ui-monospace,Menlo,monospace;color:var(--muted);background:var(--bg);pointer-events:none}
+@media (hover:none){.search kbd{display:none}}
+
+.cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.cat{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--surface);color:var(--muted);
+  border-radius:999px;padding:5px 14px;min-height:36px;cursor:pointer}
+.cat:hover{border-color:var(--accent)}
+.cat[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+
+.gh{font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 2px 8px}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.item+.item{border-top:1px solid var(--line)}
+.row{width:100%;display:flex;align-items:center;gap:12px;padding:0 14px;min-height:54px;background:none;border:0;
+  color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.row:hover,.item.open .row{background:var(--bg)}
+.ico{width:32px;height:32px;border-radius:9px;background:var(--accent-soft);color:var(--accent);flex:none;
+  display:flex;align-items:center;justify-content:center;font-family:var(--math);font-size:1.05rem;font-weight:700;white-space:nowrap}
+.row b{font-weight:600}
+.row .s{color:var(--muted);font-size:.88rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .n{color:var(--muted);font-size:.88rem;white-space:nowrap}
+.row .ch{width:16px;height:16px;color:var(--muted);flex:none;transition:transform .15s}
+.item.open .ch{transform:rotate(90deg)}
+.body{padding:6px 14px 16px 58px;background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+a.chip{font-size:.92rem;border:1px solid var(--line);background:var(--surface);color:var(--text);text-decoration:none;
+  border-radius:9px;padding:6px 11px;min-height:36px;display:inline-flex;align-items:center}
+a.chip:hover{border-color:var(--accent);background:var(--accent-soft)}
+a.chip.hit{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+a.go{display:inline-flex;align-items:center;font-weight:600;background:var(--accent);color:var(--accent-ink);
+  border-radius:10px;padding:8px 16px;min-height:40px;text-decoration:none}
+a.go:hover{filter:brightness(1.08)}
+mark{background:none;color:var(--accent);font-weight:700}
+.empty{text-align:center;color:var(--muted);padding:32px 10px}
+.foot{color:var(--muted);font-size:.85rem;margin-top:28px}
+@media (max-width:520px){.row .s{display:none}.body{padding-left:14px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">Maths<span>· entraînements</span></div></header>
+
+<main class="wrap">
+<noscript><p>Cette page a besoin de JavaScript pour afficher la liste. Les entraînements restent accessibles directement : <a href="equation-droite/training/index.html">équation de droite</a>, <a href="equation-cercle/training/index.html">équation de cercle</a>, <a href="second-degre/training/index.html">second degré</a>, <a href="suites/training/index.html">suites</a>, <a href="nsi-representation-donnees/training/index.html">NSI : représentation des données</a>.</p></noscript>
+
+<h1 id="title">Que veux-tu travailler ?</h1>
+<p class="lead" id="count"></p>
+
+<div class="search">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <input id="q" type="search" placeholder="Chercher : discriminant, tangente, raison, binaire…" aria-label="Chercher un chapitre ou un type d'exercice" autocomplete="off" spellcheck="false">
+  <kbd aria-hidden="true">/</kbd>
+</div>
+<div class="cats" id="cats" role="group" aria-label="Filtrer par thème"></div>
+
+<div id="root"></div>
+<p class="empty" id="empty" role="status" hidden>Aucun résultat. Essaie un mot plus court.</p>
+
+<p class="foot">Page statique : aucune donnée n'est envoyée nulle part. L'historique et le carnet d'erreurs restent dans ce navigateur, séparément pour chaque entraînement.</p>
+</main>
+
+<script>
+/* Pour ajouter un entraînement : une entrée ici, rien d'autre.
+   dir = dossier, cat = thème, ico = symbole court, modes = [clé du mode, libellé] (clés = MODES de la page). */
+const TRAININGS=[
+  {dir:'second-degre',title:'Second degré',sub:'Δ, racines, sommet, signe',cat:'Algèbre',ico:'Δ',modes:[
+    ['disc','Discriminant'],['nsol','Nombre de solutions'],['roots','Résoudre'],['sp','Somme et produit'],
+    ['obv','Racine évidente'],['vertex','Sommet et forme canonique'],['sign','Signe et inéquations']]},
+  {dir:'suites',title:'Suites numériques',sub:'Arithmétiques, géométriques, sommes',cat:'Analyse',ico:'uₙ',modes:[
+    ['term','Calculer un terme'],['arith','Suite arithmétique'],['geo','Suite géométrique'],
+    ['nature','Arithmétique ou géométrique ?'],['sum','Sommes de termes'],['var','Sens de variation'],['model','Modéliser une situation']]},
+  {dir:'equation-droite',title:'Équation de droite',sub:'y = mx + p, cartésienne, intersections',cat:'Géométrie',ico:'y=',modes:[
+    ['read','Lire m et p'],['point','Point sur la droite'],['slope','Coefficient directeur'],['pm','Équation avec un point et m'],
+    ['eq2pts','Droite passant par deux points'],['graph','Lecture graphique'],['para','Parallèles et perpendiculaires'],
+    ['vect','Vecteurs et équation cartésienne'],['cons','Construire une équation cartésienne'],['inter','Intersection de deux droites']]},
+  {dir:'equation-cercle',title:'Équation de cercle',sub:'(x − a)² + (y − b)² = r²',cat:'Géométrie',ico:'○',modes:[
+    ['read','Lire centre et rayon'],['build','Écrire l’équation'],['point','Point sur le cercle'],['graph','Lecture graphique'],
+    ['expand','Forme développée'],['canon','Reconnaître un cercle'],['diam','Cercle de diamètre [AB]'],
+    ['tangent','Tangente en un point'],['inter','Intersections']]},
+  {dir:'nsi-representation-donnees',title:'Représentation des données',sub:'Binaire, hexadécimal, flottants, ASCII',cat:'NSI',ico:'01',modes:[
+    ['bin2dec','Binaire → décimal'],['dec2bin','Décimal → binaire'],['hex','Hexadécimal'],['capacite','Capacité sur n bits'],
+    ['addition','Addition en binaire'],['relatif','Entiers relatifs (complément à 2)'],['virgule','Nombres à virgule en binaire'],
+    ['ieee','Flottants (IEEE-754)'],['ascii','Caractères : ASCII et Unicode'],['python','Python : bin, hex, int, ord, chr'],
+    ['cours','Questions de cours']]}
+];
+const CAT_ORDER=['Algèbre','Analyse','Géométrie','NSI'];
+
+const $=function(id){return document.getElementById(id);};
+const esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
+/* Minuscules sans accents, longueur conservée : les index servent à surligner le texte d'origine. */
+const norm=function(s){return Array.from(String(s).toLowerCase().replace(/[’‘]/g,"'")).map(function(c){
+  const d=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'');return d.length?d[0]:c;}).join('');};
+const href=function(t,mode){return t.dir+'/training/index.html?mode='+encodeURIComponent(mode);};
+function hl(s,k){
+  if(!k)return esc(s);
+  const i=norm(s).indexOf(k);
+  return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+k.length))+'</mark>'+esc(s.slice(i+k.length));
+}
+
+let cat='Tout',openDir=null;
+const root=$('root'),q=$('q'),cats=$('cats');
+
+function render(){
+  const k=norm(q.value.trim());
+  const present=CAT_ORDER.filter(function(c){return TRAININGS.some(function(t){return t.cat===c;});});
+  cats.innerHTML=['Tout'].concat(present).map(function(c){
+    return '<button type="button" class="cat" data-c="'+esc(c)+'" aria-pressed="'+(c===cat)+'">'+esc(c)+'</button>';}).join('');
+  let html='',shown=0;
+  present.forEach(function(c){
+    if(cat!=='Tout'&&cat!==c)return;
+    let rows='';
+    TRAININGS.forEach(function(t){
+      if(t.cat!==c)return;
+      const th=!!k&&norm(t.title+' '+t.sub).indexOf(k)>-1;
+      const hits=t.modes.map(function(m){return !!k&&norm(m[1]).indexOf(k)>-1;});
+      const anyHit=hits.some(Boolean);
+      if(k&&!th&&!anyHit)return;
+      shown++;
+      const isOpen=k?anyHit:openDir===t.dir;
+      const chips=t.modes.map(function(m,i){
+        if(k&&!th&&!hits[i])return '';
+        return '<a class="chip'+(hits[i]?' hit':'')+'" href="'+href(t,m[0])+'">'+hl(m[1],hits[i]?k:'')+'</a>';
+      }).join('');
+      rows+='<div class="item'+(isOpen?' open':'')+'">'+
+        '<button type="button" class="row" data-d="'+esc(t.dir)+'" aria-expanded="'+isOpen+'" aria-controls="b-'+esc(t.dir)+'">'+
+          '<span class="ico" aria-hidden="true">'+esc(t.ico)+'</span><b>'+hl(t.title,th?k:'')+'</b>'+
+          '<span class="s">'+esc(t.sub)+'</span><span class="n">'+t.modes.length+' exos</span>'+
+          '<svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'+
+        '</button>'+
+        '<div class="body" id="b-'+esc(t.dir)+'"'+(isOpen?'':' hidden')+'><div class="chips">'+chips+'</div>'+
+        '<a class="go" href="'+href(t,'mixte')+'">Série mixte</a></div></div>';
+    });
+    if(rows)html+='<div class="gh">'+esc(c)+'</div><div class="list">'+rows+'</div>';
+  });
+  root.innerHTML=html;
+  $('empty').hidden=shown>0;
+}
+
+function count(){
+  const n=TRAININGS.length,m=TRAININGS.reduce(function(s,t){return s+t.modes.length;},0);
+  $('count').textContent=n+' entraînements, '+m+' types d’exercices. Choisis un chapitre, puis un exercice ou une série mixte.';
+}
+
+root.addEventListener('click',function(e){
+  const r=e.target.closest('.row');if(!r)return;
+  openDir=openDir===r.dataset.d?null:r.dataset.d;
+  render();
+  const again=root.querySelector('.row[data-d="'+r.dataset.d+'"]');if(again)again.focus();
+});
+cats.addEventListener('click',function(e){
+  const b=e.target.closest('.cat');if(!b)return;
+  cat=b.dataset.c;render();
+  const again=cats.querySelector('.cat[aria-pressed="true"]');if(again)again.focus();
+});
+q.addEventListener('input',render);
+document.addEventListener('keydown',function(e){
+  if(e.key==='/'&&document.activeElement!==q&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();q.focus();}
+  else if(e.key==='Escape'&&document.activeElement===q){q.value='';render();q.blur();}
+});
+
+count();render();
+</script>
+</body>
+</html>
