@@ -147,6 +147,33 @@ sub{font-size:.72em;line-height:0}
 .legend .sw:first-child{margin-left:0}
 .legend .sw.fav{background:var(--accent)}
 .legend .sw.uni{background:var(--accent-soft)}
+.legend .sw.ab{background:var(--accent)}
+.legend .sw.a{background:var(--accent-soft)}
+.legend .sw.b{background:var(--surface);border-style:dashed}
+.graph .uc{fill:var(--surface);stroke:var(--line);stroke-width:1.2}
+.graph .uc.u-a{fill:var(--accent-soft);stroke:var(--accent)}
+.graph .uc.u-b{fill:var(--surface);stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3}
+.graph .uc.u-ab{fill:var(--accent);stroke:var(--accent)}
+.graph text.ut{font:600 12px system-ui,sans-serif}
+.graph text.ut.sm{font-size:9px}
+.graph text.ut.red{fill:#d6455d}
+.graph text.ut.t-ab{fill:var(--accent-ink)}
+.graph .ur{fill:var(--surface);stroke:var(--muted);stroke-width:1.6}
+.graph .bb{fill:var(--surface);stroke:var(--text);stroke-width:1.6}
+.graph .br{fill:#d6455d}
+.graph .bv{fill:#3aa66a}
+.graph text.gc{fill:var(--muted);font:600 11px system-ui,sans-serif}
+.graph text.gh{fill:var(--muted);font:600 12px system-ui,sans-serif}
+.graph .gcell{fill:var(--surface);stroke:var(--line);stroke-width:1.2}
+.graph .gcell.on{fill:var(--accent);stroke:var(--accent)}
+.graph text.gct{font:600 11px system-ui,sans-serif}
+.graph text.gct.on{fill:var(--accent-ink)}
+.graph .ia{fill:var(--accent)}
+.graph .in{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.4}
+.graph .ir{fill:none;stroke:var(--muted);stroke-width:1.6}
+.graph .ig{stroke:var(--text);stroke-width:1.4;stroke-dasharray:5 4}
+.graph text.bl{font:600 12px system-ui,sans-serif}
+.graph text.bl.hl{fill:var(--accent);font-weight:800}
 .lhs{display:flex;align-items:center;gap:6px;min-width:0}
 a.home{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:40px;padding:0 12px 0 9px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);text-decoration:none;font-weight:600;font-size:.9rem}
 a.home:hover{border-color:var(--accent);color:var(--accent)}
@@ -517,10 +544,10 @@ function treeFig(nm,v,show,leaves,alt,hl){
   for(let i=0;i<2;i++){
     ln(X1+12,Y1[i],X2-12,Y2[2*i],ks[i][0]);ln(X1+12,Y1[i],X2-12,Y2[2*i+1],ks[i][1]);
     lab((X1+X2)/2,(Y1[i]+Y2[2*i])/2,ks[i][0]);lab((X1+X2)/2,(Y1[i]+Y2[2*i+1])/2,ks[i][1]);
-    g+=svgT(X1,Y1[i]+5,nm[0],i===1,'gn');
+    g+=Array.isArray(nm[0])?svgT(X1,Y1[i]+5,nm[0][i],false,'gn'):svgT(X1,Y1[i]+5,nm[0],i===1,'gn');
     for(let j=0;j<2;j++){
       const y=Y2[2*i+j],lk=ls[2*i+j];
-      g+=svgT(X2,y+5,nm[1],j===1,'gn');
+      g+=Array.isArray(nm[1])?svgT(X2,y+5,nm[1][j],false,'gn'):svgT(X2,y+5,nm[1],j===1,'gn');
       if(leaves.indexOf(lk)>=0)g+='<text class="'+(hl&&hl.length?'gr'+(hl.indexOf(lk)>=0?' hl':' dm'):'gr')+'" x="'+(X2+16)+'" y="'+(y+5)+'">'+fmtP(v[lk])+'</text>';
     }
   }
@@ -667,16 +694,135 @@ function fVals(q){
   if(q.kind==='univ'){const c=ucnt(UNI[q.u],q.a,q.b);return {pa:F(c.nA,c.N),pab:F(c.nAB,c.N),c:F(c.nAB,c.nA)};}
   return {pa:q.pa,c:q.c,pab:fmul(q.pa,q.c)};
 }
-const FORMULA=numMode({
-  label:'Formule de la conditionnelle',desc:PQ('A','B')+' = P(A ∩ B) / P(A) : retrouver l’une des trois valeurs, ou la calculer par dénombrement.',target:{facile:30,moyen:40,difficile:60},
-  gen(L){
-    const kind=pick([['cond','inter'],['cond','inter','univ'],['cond','inter','base','univ','univ']][L.lv]);
-    if(kind==='univ'){
-      const pr=uPair(L.lv===0?[0,1]:(L.lv===1?[0,1,2]:[0,1,2,4]),function(c){return c.nA>0&&c.nAB>0&&(L.lv===2||c.nAB<c.nA);});
-      return {m:'formula',kind:'univ',u:pr.u,a:pr.a,b:pr.b};
-    }
-    return {m:'formula',kind:kind,pa:F(L.lv===0?rnd(2,9)*10:rnd(1,19)*5,100),c:F(rnd(1,9)*10,100)};
+/* ---------- Figures : univers, urne, grille, rectangle d'indépendance, arbre de Bernoulli ---------- */
+const SUITS=['♠','♥','♦','♣'];
+const RANKS32=['7','8','9','10','V','D','R','A'],RANKS52=['2','3','4','5','6','7','8','9','10','V','D','R','A'];
+/* Univers d'une expérience (dé, urne, cartes) : cases colorées selon l'appartenance à A et à B. */
+function universeFig(ui,a,b){
+  const U=UNI[ui],items=U.items;
+  const cols=ui===0?6:(ui===1?5:(ui===4?13:8)),cw=ui<2?44:(ui===4?24:36),chh=ui<2?44:30,gap=ui===4?2:5;
+  const rows=Math.ceil(items.length/cols),W=20+cols*(cw+gap)-gap,H=20+rows*(chh+gap)-gap;
+  let g='';
+  items.forEach(function(x,i){
+    const ia=U.props[a].f(x),ib=U.props[b].f(x),k=ia&&ib?'u-ab':(ia?'u-a':(ib?'u-b':'u-n'));
+    const cx=10+(i%cols)*(cw+gap),cy=10+Math.floor(i/cols)*(chh+gap);
+    let t;
+    if(ui<2)t=String(x);else if(x.r<0)t='J';else t=(ui===4?RANKS52:RANKS32)[x.r]+SUITS[x.s];
+    const red=ui>=2&&(x.s===1||x.s===2);
+    g+='<rect class="uc '+k+'" x="'+cx+'" y="'+cy+'" width="'+cw+'" height="'+chh+'" rx="'+(ui===1?cw/2:5)+'"/>';
+    g+='<text class="ut'+(k==='u-ab'?' t-ab':'')+(red?' red':'')+(ui===4?' sm':'')+'" x="'+(cx+cw/2)+'" y="'+(cy+chh/2+4.5)+'" text-anchor="middle">'+t+'</text>';
+  });
+  return '<svg class="graph wide" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Univers : les issues possibles, colorées selon A et B">'+g+'</svg>'
+    +'<p class="legend"><span class="sw ab"></span> A et B <span class="sw a"></span> A seulement <span class="sw b"></span> B seulement</p>';
+}
+/* Urne dessinée : boules blanches, rouges, vertes. */
+function urnFig(b,r,v){
+  const balls=[];
+  for(let i=0;i<b;i++)balls.push('bb');
+  for(let i=0;i<r;i++)balls.push('br');
+  for(let i=0;i<(v||0);i++)balls.push('bv');
+  const n=balls.length,cols=Math.min(n,10),rows=Math.ceil(n/cols),W=16+cols*26,H=16+rows*26;
+  let g='<rect class="ur" x="2" y="2" width="'+(W-4)+'" height="'+(H-4)+'" rx="10"/>';
+  balls.forEach(function(c,i){g+='<circle class="'+c+'" cx="'+(21+(i%cols)*26)+'" cy="'+(21+Math.floor(i/cols)*26)+'" r="10"/>';});
+  return '<svg class="graph" style="max-width:'+Math.round(W*1.5)+'px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Urne contenant '+b+' boules blanches, '+r+' rouges'+(v?' et '+v+' vertes':'')+'">'+g+'</svg>';
+}
+/* Grille à double entrée (deux dés, dé et pièce, deux tirages) : cell(i,j) = {on, t}. */
+function gridFig(rl,cl,cell,o){
+  const cw=o.cw||34,ch=o.ch||28,X0=58,Y0=36,W=X0+cl.length*cw+10,H=Y0+rl.length*ch+10;
+  let g='<text class="gc" x="'+X0+'" y="13">'+o.ct+' →</text><text class="gc" x="4" y="'+(Y0-7)+'">'+o.rt+' ↓</text>';
+  cl.forEach(function(t,j){g+='<text class="gh" x="'+(X0+j*cw+cw/2)+'" y="'+(Y0-7)+'" text-anchor="middle">'+t+'</text>';});
+  rl.forEach(function(t,i){g+='<text class="gh" x="'+(X0-8)+'" y="'+(Y0+i*ch+ch/2+4)+'" text-anchor="end">'+t+'</text>';});
+  rl.forEach(function(_,i){cl.forEach(function(__,j){
+    const c=cell(i,j);
+    g+='<rect class="gcell'+(c.on?' on':'')+'" x="'+(X0+j*cw)+'" y="'+(Y0+i*ch)+'" width="'+cw+'" height="'+ch+'"/>';
+    if(c.t)g+='<text class="gct'+(c.on?' on':'')+'" x="'+(X0+j*cw+cw/2)+'" y="'+(Y0+i*ch+ch/2+4)+'" text-anchor="middle">'+c.t+'</text>';
+  });});
+  return '<svg class="graph" style="max-width:'+Math.round(W*1.4)+'px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grille des issues, issues favorables colorées">'+g+'</svg>';
+}
+/* Rectangle d'indépendance : largeur des colonnes = P(A), hauteur colorée = proportion de B dans chaque colonne. */
+function indepFig(P){
+  const X0=22,Y0=26,W=300,H=140,wa=W*P.a[0]/P.a[1],hA=H*P.bA[0]/P.bA[1],hN=H*P.bN[0]/P.bN[1];
+  const pcs=function(f){const x=f[0]/f[1]*100;return (Math.abs(x-Math.round(x))<0.05?String(Math.round(x)):x.toFixed(1).replace('.',','))+NB+'%';};
+  let g='<rect class="ia" x="'+X0+'" y="'+(Y0+H-hA)+'" width="'+wa+'" height="'+hA+'"/>';
+  g+='<rect class="in" x="'+(X0+wa)+'" y="'+(Y0+H-hN)+'" width="'+(W-wa)+'" height="'+hN+'"/>';
+  g+='<rect class="ir" x="'+X0+'" y="'+Y0+'" width="'+W+'" height="'+H+'"/><line class="ir" x1="'+(X0+wa)+'" y1="'+Y0+'" x2="'+(X0+wa)+'" y2="'+(Y0+H)+'"/>';
+  g+='<line class="ig" x1="'+(X0-8)+'" y1="'+(Y0+H-hA)+'" x2="'+(X0+W+8)+'" y2="'+(Y0+H-hA)+'"/>';
+  g+=svgT(X0+wa/2,Y0-8,'A',false,'gn')+svgT(X0+wa+(W-wa)/2,Y0-8,'A',true,'gn');
+  g+='<text class="fc" x="'+X0+'" y="'+(Y0+H+18)+'">Dans A : B = '+pcs(P.bA)+'</text>';
+  g+='<text class="fc" x="'+(X0+W)+'" y="'+(Y0+H+18)+'" text-anchor="end">Dans <tspan class="ovt">A</tspan> : B = '+pcs(P.bN)+'</text>';
+  return '<svg class="graph wide" viewBox="0 0 344 '+(Y0+H+28)+'" role="img" aria-label="Rectangle d’indépendance : proportion de B dans A et dans le contraire de A">'+g+'</svg>'
+    +'<p class="legend"><span class="sw fav"></span> A et B <span class="sw uni"></span> <span class="ov">A</span> et B</p>';
+}
+/* Arbre de n épreuves de Bernoulli : branche du haut = succès, du bas = échec ; hl(séquence) surligne les chemins retenus. */
+function bernPref(l,m){let s='';for(let j=l-1;j>=0;j--)s+=((m>>j)&1)?'E':'S';return s;}
+function bernFig(n,p,hl){
+  const q=fcomp(p),sp=n===4?19:24,top=14,dx=n===4?50:62,x0=18,L=Math.pow(2,n),H=top*2+sp*L,seqs=[];
+  for(let i=0;i<L;i++)seqs.push(bernPref(n,i));
+  const on=seqs.filter(hl),pre={};
+  on.forEach(function(s){for(let l=1;l<=n;l++)pre[s.slice(0,l)]=1;});
+  const yOf=function(l,m){const span=Math.pow(2,n-l);return top+sp*(m*span+(span-1)/2)+sp/2;};
+  const state=function(prefix){return on.length?(pre[prefix]?' hl':' dm'):'';};
+  let g='';
+  for(let l=0;l<n;l++)for(let m=0;m<Math.pow(2,l);m++)for(let c=0;c<2;c++){
+    const cm=2*m+c,st=state(bernPref(l+1,cm)),xa=x0+l*dx,xb=x0+(l+1)*dx,ya=yOf(l,m),yb=yOf(l+1,cm);
+    g+='<line class="gl'+st+'" x1="'+xa+'" y1="'+ya+'" x2="'+xb+'" y2="'+yb+'"/>';
+    if(l===0)g+='<text class="gt'+st+'" x="'+((xa+xb)/2)+'" y="'+((ya+yb)/2+4)+'" text-anchor="middle">'+fmtP(c===0?p:q)+'</text>';
+  }
+  g+='<circle class="gp" cx="'+x0+'" cy="'+yOf(0,0)+'" r="4"/>';
+  seqs.forEach(function(s,i){
+    const k=s.split('').map(function(ch){return ch==='S'?'S':'<tspan class="ovt">S</tspan>';}).join(' ');
+    g+='<text class="bl'+state(s)+'" x="'+(x0+n*dx+10)+'" y="'+(yOf(n,i)+4)+'">'+k+'  →  '+fmtP(pathP(p,s))+'</text>';
+  });
+  return '<svg class="graph wide" viewBox="0 0 360 '+H+'" role="img" aria-label="Arbre de '+n+' épreuves de Bernoulli, chemins retenus en couleur">'+g+'</svg>';
+}
+
+/* ---------- Traduire une phrase, puis calculer ---------- */
+function tradPhrase(C,t,e){
+  if(t==='p')return 'la probabilité de « '+tEvTxt(C,e[0])+' »';
+  if(t==='i')return 'la probabilité de « '+C.noun+' '+C.pr[0][e[0][1]]+' et '+C.pr[1][e[1][1]]+' »';
+  if(t==='u')return 'la probabilité de « '+C.noun+' '+C.pr[0][0]+' ou '+C.pr[1][0]+' »';
+  return 'sachant que « '+tEvTxt(C,e[0])+' », la probabilité de « '+tEvTxt(C,e[1])+' »';
+}
+function tradNota(t,e){
+  if(t==='p')return PP(evS(e[0]));
+  if(t==='i')return PP(cap(evS(e[0]),evS(e[1])));
+  if(t==='u')return PP('A ∪ B');
+  return PQ(evS(e[0]),evS(e[1]));
+}
+function tradGen(lv){
+  const ctx=rnd(0,TCTX.length-1),t=pick(lv===0?['c','c','i','p']:['c','c','i','u','p']);
+  let e,bad;
+  if(t==='p')e=[rndEv(rnd(0,1),lv>0)];
+  else if(t==='i')e=[rndEv(0,lv>0),rndEv(1,lv>0)];
+  else if(t==='u')e=[[0,0],[1,0]];
+  else{const v=rnd(0,1);e=[rndEv(v,lv>1),rndEv(1-v,lv>1)];}
+  const ok=tradNota(t,e);
+  if(t==='p')bad=[PP(evS([e[0][0],1-e[0][1]])),PP(evS([1-e[0][0],0])),PQ(evS(e[0]),evS([1-e[0][0],0]))];
+  else if(t==='i')bad=[PQ(evS(e[0]),evS(e[1])),PQ(evS(e[1]),evS(e[0])),PP('A ∪ B')];
+  else if(t==='u')bad=[PP(cap('A','B')),PQ('A','B'),PQ('B','A')];
+  else bad=[PQ(evS(e[1]),evS(e[0])),PP(cap(evS(e[0]),evS(e[1]))),PP(evS(e[1]))];
+  const c=mkChoices(ok,bad);
+  return {m:'formula',kind:'trad',ctx:ctx,t:t,e:e,opts:c.opts,correct:c.correct};
+}
+const TRAD={
+  prompt(q){
+    const C=TCTX[q.ctx];
+    return C.who+' On note A l’événement « '+C.A+' » et B l’événement « '+C.B+' ». Quelle notation correspond à ceci : '+tradPhrase(C,q.t,q.e)+' ?';
   },
+  choices:function(q){return q.opts;},
+  explain(q){
+    const C=TCTX[q.ctx],ok='<strong>'+tradNota(q.t,q.e)+'</strong>';
+    const defs='Ici A : « '+C.noun+' '+C.pr[0][0]+' », '+ov('A')+' : « '+C.noun+' '+C.pr[0][1]+' », B : « '+C.noun+' '+C.pr[1][0]+' », '+ov('B')+' : « '+C.noun+' '+C.pr[1][1]+' » (la barre signifie « le contraire »).<br>';
+    const how={
+      c:'« Sachant que » se traduit par un indice : l’événement qui suit « sachant que » est la condition, il va en indice ; l’autre va entre parenthèses. On ne les inverse pas : P<sub>A</sub>(B) ≠ P<sub>B</sub>(A) en général.',
+      i:'« et » (les deux à la fois) se traduit par l’intersection ∩.',
+      u:'« ou » (l’un au moins des deux) se traduit par la réunion ∪.',
+      p:'Un seul événement : on écrit P(…) avec cet événement entre parenthèses.'}[q.t];
+    return defs+how+'<br>Notation : '+ok+'.';
+  }
+};
+const FORMULA_NUM={
+  label:'Traduire et calculer',desc:'',target:{},
   vals(q){const v=fVals(q);return [q.kind==='inter'?v.pab:(q.kind==='base'?v.pa:v.c)];},
   labels(q){return [q.kind==='inter'?PP(cap('A','B'))+' =':(q.kind==='base'?PP('A')+' =':PQ('A','B')+' =')];},
   prompt(q){
@@ -690,12 +836,38 @@ const FORMULA=numMode({
     const v=fVals(q);
     if(q.kind==='univ'){
       const U=UNI[q.u],c=ucnt(U,q.a,q.b);
-      return 'Parmi les '+c.nA+' cas où A est réalisé, '+c.nAB+(c.nAB>1?' réalisent':' réalise')+' aussi B.<br>'
-        +'Formule : '+PQ('A','B')+' = P(A ∩ B) / P(A) = ('+c.nAB+'/'+c.N+') / ('+c.nA+'/'+c.N+') = '+c.nAB+'/'+c.nA+' → <strong>'+fmtBoth(v.c)+'</strong>.';
+      return 'Sur le dessin, A = cases claires ou foncées, A et B = cases foncées. Parmi les '+c.nA+' cas où A est réalisé, '+c.nAB+(c.nAB>1?' réalisent':' réalise')+' aussi B.<br>'
+        +'Formule : '+PQ('A','B')+' = P(A ∩ B) / P(A) = ('+c.nAB+'/'+c.N+') / ('+c.nA+'/'+c.N+') = '+c.nAB+'/'+c.nA+' → <strong>'+fmtBoth(v.c)+'</strong>.'
+        +universeFig(q.u,q.a,q.b);
     }
     if(q.kind==='cond')return PQ('A','B')+' = P(A ∩ B) / P(A) = '+fmtP(v.pab)+' / '+fmtP(v.pa)+' = <strong>'+fmtP(v.c)+'</strong>.';
     if(q.kind==='inter')return 'La formule '+PQ('A','B')+' = P(A ∩ B) / P(A) donne P(A ∩ B) = P(A) × '+PQ('A','B')+'.<br>P(A ∩ B) = '+dot(v.pa,v.c)+' = <strong>'+fmtP(v.pab)+'</strong>.';
     return 'On a P(A ∩ B) = P(A) × '+PQ('A','B')+', donc P(A) = P(A ∩ B) / '+PQ('A','B')+'.<br>P(A) = '+fmtP(v.pab)+' / '+fmtP(v.c)+' = <strong>'+fmtP(v.pa)+'</strong>.';
+  }
+};
+/* Mode mixte : les questions « trad » sont des QCM, les autres des champs numériques. */
+function hybridMode(o){
+  const num=numMode(o.num),isQ=o.isQ;
+  return {label:o.label,desc:o.desc,target:o.target,needAll:true,gen:o.gen,
+    prompt:function(q){return isQ(q)?o.qcm.prompt(q):num.prompt(q);},
+    fields:function(q){return isQ(q)?null:num.fields(q);},
+    choices:function(q){return isQ(q)?o.qcm.choices(q):null;},
+    solve:function(q){return isQ(q)?{choice:q.correct}:num.solve(q);},
+    check:function(q,ans){return isQ(q)?ans.choice===q.correct:num.check(q,ans);},
+    answer:function(q){return isQ(q)?q.opts[q.correct]:num.answer(q);},
+    explain:function(q){return isQ(q)?o.qcm.explain(q):num.explain(q);}};
+}
+const FORMULA=hybridMode({
+  label:'Traduire et calculer',desc:'Passer d’une phrase à la notation '+PQ('A','B')+', puis calculer sur un dé, une urne ou un jeu de cartes (dessiné).',target:{facile:30,moyen:40,difficile:60},
+  isQ:function(q){return q.kind==='trad';},qcm:TRAD,num:FORMULA_NUM,
+  gen(L){
+    const kind=pick([['cond','inter','trad','univ'],['trad','trad','univ','univ','inter','cond'],['trad','univ','univ','base']][L.lv]);
+    if(kind==='trad')return tradGen(L.lv);
+    if(kind==='univ'){
+      const pr=uPair(L.lv===0?[0,1]:(L.lv===1?[0,1,2]:[0,1,2,4]),function(c){return c.nA>0&&c.nAB>0&&(L.lv===2||c.nAB<c.nA);});
+      return {m:'formula',kind:'univ',u:pr.u,a:pr.a,b:pr.b};
+    }
+    return {m:'formula',kind:kind,pa:F(L.lv===0?rnd(2,9)*10:rnd(1,19)*5,100),c:F(rnd(1,9)*10,100)};
   }
 });
 
@@ -706,9 +878,10 @@ function trRand(lv){
   return {a:a,b:rnd(1,Math.floor(100/step)-1)*step,c:rnd(1,Math.floor(100/step)-1)*step};
 }
 const TREE=numMode({
-  label:'Arbre pondéré',desc:'Compléter un arbre, calculer des intersections avec P(A ∩ B) = P(A) × '+PQ('A','B')+'.',target:{facile:40,moyen:60,difficile:90},
+  label:'Arbre pondéré',desc:'Construire un arbre à partir d’un énoncé, le compléter, calculer des intersections avec P(A ∩ B) = P(A) × '+PQ('A','B')+'.',target:{facile:40,moyen:60,difficile:90},
   gen(L){
-    const kind=pick([['comp','inter1','inter1'],['comp','inter1','inter2','inter2'],['inter2','rev','rev']][L.lv]);
+    const kind=pick([['comp','inter1','inter1'],['comp','inter1','inter2','build'],['inter2','rev','build','build']][L.lv]);
+    if(kind==='build'){const o=pGen(L.lv,false);o.m='tree';o.kind='build';return o;}
     const r=trRand(L.lv===2?1:L.lv);
     if(kind==='rev'){
       const a=rnd(1,9)*10+(Math.random()<0.5?5:0)*(L.lv===2?1:0),b=rnd(1,9)*10,c=rnd(1,9)*10;
@@ -719,17 +892,20 @@ const TREE=numMode({
     return o;
   },
   vals(q){
+    if(q.kind==='build'){const w=pVals(q);return [w.p,w.s,w.y,w.ncE];}
     const v=treeVals(q);
     if(q.kind==='comp')return [v.pna,v.nb1,v.nb2];
     if(q.kind==='rev')return [v.b1,v.nanb];
     return [v[['ab','anb','nab','nanb'][2*q.e[0]+q.e[1]]]];
   },
   labels(q){
+    if(q.kind==='build'){const C=PCTX[q.ctx];return [PP(C.c)+' =',PQ(C.c,C.e)+' =',PQ(ov(C.c),C.e)+' =',PP(cap(ov(C.c),C.e))+' ='];}
     if(q.kind==='comp')return [PP(ov('A'))+' =',PQ('A',ov('B'))+' =',PQ(ov('A'),ov('B'))+' ='];
     if(q.kind==='rev')return [PQ('A','B')+' =',PP(cap(ov('A'),ov('B')))+' ='];
     return [PP(cap(E('A',q.e[0]),E('B',q.e[1])))+' ='];
   },
   prompt(q){
+    if(q.kind==='build'){const C=PCTX[q.ctx];return pIntro(q)+' Complète l’arbre pondéré ci-dessous (les « ? » sont à écrire sous forme de probabilités), puis calcule '+m(PP(cap(ov(C.c),C.e)))+'.'+pTree(q,[],[]);}
     const v=treeVals(q);
     if(q.kind==='comp')return 'Voici un arbre pondéré incomplet. '+treeFig(['A','B'],v,['pa','b1','b2'],[],'Arbre pondéré : P(A), P_A(B) et P_Ā(B) donnés, les autres branches à compléter')+'Complète l’arbre : calcule les trois probabilités marquées « ? ».';
     if(q.kind==='inter1')return 'Voici un arbre pondéré. '+treeFig(['A','B'],v,['pa','pna','b1','nb1','b2','nb2'],[],'Arbre pondéré complet')+'Calcule '+m(PP(cap(E('A',q.e[0]),E('B',q.e[1]))))+'.';
@@ -737,6 +913,12 @@ const TREE=numMode({
     return 'Voici un arbre pondéré incomplet (la valeur écrite à droite est '+m(PP(cap('A','B')))+'). '+treeFig(['A','B'],v,['pa','nb2'],['ab'],'Arbre pondéré : P(A), P(A ∩ B) et P_Ā(B̄) donnés')+'Calcule '+m(PQ('A','B'))+' et '+m(PP(cap(ov('A'),ov('B'))))+'.';
   },
   explain(q){
+    if(q.kind==='build'){
+      const C=PCTX[q.ctx],w=pVals(q);
+      return 'On traduit chaque phrase de l’énoncé en probabilité, sur la bonne branche.<br>'+pExplainTree(q)
+        +'Intersection : on multiplie le long du chemin '+ov(C.c)+' → '+C.e+' : P('+cap(ov(C.c),C.e)+') = P('+ov(C.c)+') × '+PQ(ov(C.c),C.e)+' = '+dot(w.np,w.y)+' = <strong>'+fmtP(w.ncE)+'</strong>.'
+        +pTree(q,['pa','pna','b1','nb1','b2','nb2'],['ab','anb','nab','nanb'],['nab']);
+    }
     const v=treeVals(q),all=['pa','pna','b1','nb1','b2','nb2'],full=treeFig(['A','B'],v,all,['ab','anb','nab','nanb'],'Arbre complété avec les probabilités des intersections');
     if(q.kind==='comp'){
       return 'La somme des probabilités des branches issues d’un même nœud vaut 1.<br>'
@@ -808,6 +990,18 @@ const BAYES=numMode({
 
 /* ---------- Indépendance : reconnaître ---------- */
 const IND_CH=['Oui, A et B sont indépendants','Non, A et B ne sont pas indépendants'];
+const ISTORY=[
+  {w:'On choisit un élève au hasard.',A:'l’élève pratique un sport en dehors du lycée',B:'l’élève a plus de 12 de moyenne'},
+  {w:'On choisit un client au hasard.',A:'le client a une carte de fidélité',B:'le client achète en ligne'},
+  {w:'On choisit un jour de l’année au hasard.',A:'il pleut ce jour-là',B:'le bus est en retard ce jour-là'},
+  {w:'On choisit un habitant de la ville au hasard.',A:'l’habitant possède un vélo',B:'l’habitant est étudiant'},
+  {w:'On choisit un patient au hasard.',A:'le patient est fumeur',B:'le patient a une maladie respiratoire'}
+];
+const ISTORY_INC=[
+  {w:'On choisit un élève du lycée au hasard.',A:'l’élève est en Seconde',B:'l’élève est en Terminale'},
+  {w:'On choisit un salarié au hasard.',A:'le salarié est en CDI',B:'le salarié est en CDD'},
+  {w:'On choisit un habitant de la ville au hasard.',A:'l’habitant a moins de 18 ans',B:'l’habitant a plus de 65 ans'}
+];
 function indOf(q){
   if(q.kind==='nums')return q.pa*q.pb===q.pab*100;
   if(q.kind==='cond')return q.pb===q.pc;
@@ -815,26 +1009,38 @@ function indOf(q){
   if(q.kind==='table'){const c=q.c,N=tN(c);return c[0][0]*N===tcount(c,[[0,0]])*tcount(c,[[1,0]]);}
   const c=ucnt(UNI[q.u],q.a,q.b);return c.nAB*c.N===c.nA*c.nB;
 }
+/* Parties du rectangle d'indépendance : a = P(A), bA = P_A(B), bN = P_Ā(B). */
+function indepParts(q){
+  if(q.kind==='nums')return {a:pc(q.pa),bA:F(q.pab,q.pa),bN:F(q.pb-q.pab,100-q.pa)};
+  if(q.kind==='cond')return {a:pc(q.pa),bA:pc(q.pc),bN:F(q.pb*100-q.pa*q.pc,100*(100-q.pa))};
+  if(q.kind==='incomp')return {a:pc(q.pa),bA:[0,1],bN:F(q.pb,100-q.pa)};
+  let n;
+  if(q.kind==='table'){const c=q.c,N=tN(c);n={N:N,nA:tcount(c,[[0,0]]),nB:tcount(c,[[1,0]]),nAB:c[0][0]};}
+  else n=ucnt(UNI[q.u],q.a,q.b);
+  return {a:F(n.nA,n.N),bA:F(n.nAB,n.nA),bN:F(n.nB-n.nAB,n.N-n.nA)};
+}
 function indGen(L,forced){
   const ind=forced===undefined?Math.random()<0.5:forced;
   const kind=pick([['nums','nums','cond'],['nums','cond','univ','univ'],['univ','univ','table','cond','incomp']][L.lv]);
   if(kind==='nums'){
-    const pa=rnd(1,9)*10,pb=rnd(1,9)*10,pr=pa*pb/100;
-    if(ind)return {m:'indep',kind:kind,pa:pa,pb:pb,pab:pr};
+    const pa=rnd(1,9)*10,pb=rnd(1,9)*10,pr=pa*pb/100,s=rnd(0,ISTORY.length-1);
+    if(ind)return {m:'indep',kind:kind,s:s,pa:pa,pb:pb,pab:pr};
     const lo=Math.max(0,pa+pb-100)+1,hi=Math.min(pa,pb),opts=[];
     for(let x=lo;x<=hi;x++)if(x!==pr&&Math.abs(x-pr)<=(L.lv===0?15:6))opts.push(x);
-    return opts.length?{m:'indep',kind:kind,pa:pa,pb:pb,pab:pick(opts)}:indGen(L,ind);
+    return opts.length?{m:'indep',kind:kind,s:s,pa:pa,pb:pb,pab:pick(opts)}:indGen(L,ind);
   }
   if(kind==='cond'){
-    const pb=rnd(2,16)*5,pa=rnd(2,16)*5;
-    if(ind)return {m:'indep',kind:kind,pa:pa,pb:pb,pc:pb};
-    let v=pb+pick([5,10,15,-5,-10,-15]);
-    if(v<5||v>95)v=pb+(pb>50?-10:10);
-    return {m:'indep',kind:kind,pa:pa,pb:pb,pc:v};
+    const pb=rnd(2,16)*5,s=rnd(0,ISTORY.length-1);
+    let pcv=pb;
+    if(!ind){pcv=pb+pick([5,10,15,-5,-10,-15]);if(pcv<5||pcv>95)pcv=pb+(pb>50?-10:10);}
+    const okA=[];
+    for(let pa=10;pa<=90;pa+=5)if(pa*pcv/100<=pb&&pb<=100-pa*(100-pcv)/100)okA.push(pa);
+    return okA.length?{m:'indep',kind:kind,s:s,pa:pick(okA),pb:pb,pc:pcv}:indGen(L,ind);
   }
   if(kind==='incomp'){
     if(ind)return indGen(L,ind);
-    return {m:'indep',kind:kind,pa:rnd(1,8)*10,pb:rnd(1,8)*10};
+    const pa=rnd(1,8)*10,pb=rnd(1,8)*10;
+    return pa+pb<=90?{m:'indep',kind:kind,s:rnd(0,ISTORY_INC.length-1),pa:pa,pb:pb}:indGen(L,ind);
   }
   if(kind==='table'){
     const r=[rnd(1,4),rnd(1,4)],s=[rnd(1,4),rnd(1,4)],k=rnd(1,3);
@@ -847,12 +1053,15 @@ function indGen(L,forced){
   return pr?{m:'indep',kind:'univ',u:pr.u,a:pr.a,b:pr.b}:indGen(L,ind);
 }
 const INDEP={
-  label:'Indépendance : reconnaître',desc:'A et B sont-ils indépendants ? On compare P(A ∩ B) et P(A) × P(B).',target:{facile:30,moyen:40,difficile:60},
+  label:'Indépendance : reconnaître',desc:'Savoir que A est réalisé change-t-il la probabilité de B ? On compare P(A ∩ B) et P(A) × P(B).',target:{facile:30,moyen:40,difficile:60},
   gen:function(L){return indGen(L);},
   prompt(q){
-    if(q.kind==='nums')return 'On donne '+m(PP('A')+' = '+fmtP(pc(q.pa)))+', '+m(PP('B')+' = '+fmtP(pc(q.pb)))+' et '+m(PP(cap('A','B'))+' = '+fmtP(pc(q.pab)))+'. Les événements A et B sont-ils indépendants ?';
-    if(q.kind==='cond')return 'On donne '+m(PP('A')+' = '+fmtP(pc(q.pa)))+', '+m(PP('B')+' = '+fmtP(pc(q.pb)))+' et '+m(PQ('A','B')+' = '+fmtP(pc(q.pc)))+'. Les événements A et B sont-ils indépendants ?';
-    if(q.kind==='incomp')return 'A et B sont deux événements incompatibles (P(A ∩ B) = 0) avec '+m(PP('A')+' = '+fmtP(pc(q.pa)))+' et '+m(PP('B')+' = '+fmtP(pc(q.pb)))+'. Sont-ils indépendants ?';
+    if(q.kind==='nums'||q.kind==='cond'||q.kind==='incomp'){
+      const S=(q.kind==='incomp'?ISTORY_INC:ISTORY)[q.s],head=S.w+' On note A l’événement « '+S.A+' » et B l’événement « '+S.B+' ». ';
+      if(q.kind==='nums')return head+'On donne '+m(PP('A')+' = '+fmtP(pc(q.pa)))+', '+m(PP('B')+' = '+fmtP(pc(q.pb)))+' et '+m(PP(cap('A','B'))+' = '+fmtP(pc(q.pab)))+'. Savoir que A est réalisé change-t-il la probabilité de B ? Les événements A et B sont-ils indépendants ?';
+      if(q.kind==='cond')return head+'On donne '+m(PP('A')+' = '+fmtP(pc(q.pa)))+', '+m(PP('B')+' = '+fmtP(pc(q.pb)))+' et '+m(PQ('A','B')+' = '+fmtP(pc(q.pc)))+'. Les événements A et B sont-ils indépendants ?';
+      return head+'Ces deux événements sont incompatibles : on ne peut pas être dans les deux cas à la fois. On donne '+m(PP('A')+' = '+fmtP(pc(q.pa)))+' et '+m(PP('B')+' = '+fmtP(pc(q.pb)))+'. Les événements A et B sont-ils indépendants ?';
+    }
     if(q.kind==='table'){const C=TCTX[q.ctx];return C.intro.replace('{N}',tN(q.c))+' '+C.who+' On note A l’événement « '+C.A+' » et B l’événement « '+C.B+' ».'+tableHTML({ctx:q.ctx,c:q.c,tot:false})+'Les événements A et B sont-ils indépendants ?';}
     const U=UNI[q.u];return U.intro+' On note A l’événement '+uEv(U,q.a)+' et B l’événement '+uEv(U,q.b)+'. Les événements A et B sont-ils indépendants ?';
   },
@@ -863,15 +1072,18 @@ const INDEP={
   explain(q){
     const ind=indOf(q),v=function(s){return '<strong>'+s+'</strong>';};
     const verdict=ind?'On a P(A ∩ B) = P(A) × P(B) : '+v('A et B sont indépendants')+'.':'On a P(A ∩ B) ≠ P(A) × P(B) : '+v('A et B ne sont pas indépendants')+'.';
-    if(q.kind==='nums'){const pa=pc(q.pa),pb=pc(q.pb);return 'P(A) × P(B) = '+dot(pa,pb)+' = '+fmtP(fmul(pa,pb))+', et P(A ∩ B) = '+fmtP(pc(q.pab))+'.<br>'+verdict;}
-    if(q.kind==='cond')return 'Indépendance ⇔ '+PQ('A','B')+' = P(B). Ici '+PQ('A','B')+' = '+fmtP(pc(q.pc))+' et P(B) = '+fmtP(pc(q.pb))+(ind?' : elles sont égales, donc <strong>A et B sont indépendants</strong>.':' : elles sont différentes, donc <strong>A et B ne sont pas indépendants</strong> (la réalisation de A change la probabilité de B).');
-    if(q.kind==='incomp')return 'P(A) × P(B) = '+dot(pc(q.pa),pc(q.pb))+' = '+fmtP(fmul(pc(q.pa),pc(q.pb)))+' ≠ 0 = P(A ∩ B).<br>'+verdict+'<br>Attention : incompatibles ne veut pas dire indépendants (si A est réalisé, B ne peut plus l’être).';
+    const fig=indepFig(indepParts(q))
+      +'<p class="legend">Largeur des colonnes : P(A) et P('+ov('A')+'). Dans chaque colonne, la hauteur colorée est la proportion de B. '
+      +(ind?'Le trait pointillé traverse les deux colonnes à la même hauteur : savoir si A est réalisé ne change pas la proportion de B.':'Les deux hauteurs sont différentes : savoir si A est réalisé change la proportion de B.')+'</p>';
+    if(q.kind==='nums'){const pa=pc(q.pa),pb=pc(q.pb);return 'P(A) × P(B) = '+dot(pa,pb)+' = '+fmtP(fmul(pa,pb))+', et P(A ∩ B) = '+fmtP(pc(q.pab))+'.<br>'+verdict+fig;}
+    if(q.kind==='cond')return 'Indépendance ⇔ '+PQ('A','B')+' = P(B). Ici '+PQ('A','B')+' = '+fmtP(pc(q.pc))+' et P(B) = '+fmtP(pc(q.pb))+(ind?' : elles sont égales, donc <strong>A et B sont indépendants</strong>.':' : elles sont différentes, donc <strong>A et B ne sont pas indépendants</strong> (la réalisation de A change la probabilité de B).')+fig;
+    if(q.kind==='incomp')return 'P(A) × P(B) = '+dot(pc(q.pa),pc(q.pb))+' = '+fmtP(fmul(pc(q.pa),pc(q.pb)))+' ≠ 0 = P(A ∩ B).<br>'+verdict+'<br>Attention : incompatibles ne veut pas dire indépendants (si A est réalisé, B ne peut plus l’être : sur le dessin, B n’apparaît que dans la colonne '+ov('A')+').'+fig;
     let n;
     if(q.kind==='table'){const c=q.c,N=tN(c);n={N:N,nA:tcount(c,[[0,0]]),nB:tcount(c,[[1,0]]),nAB:c[0][0]};}
     else n=ucnt(UNI[q.u],q.a,q.b);
     const pA=F(n.nA,n.N),pB=F(n.nB,n.N),pAB=F(n.nAB,n.N);
     return 'P(A) = '+n.nA+'/'+n.N+' = '+fmtP(pA)+', P(B) = '+n.nB+'/'+n.N+' = '+fmtP(pB)+', P(A ∩ B) = '+n.nAB+'/'+n.N+' = '+fmtP(pAB)+'.<br>'
-      +'P(A) × P(B) = '+dot(pA,pB)+' = '+fmtP(fmul(pA,pB))+'.<br>'+verdict;
+      +'P(A) × P(B) = '+dot(pA,pB)+' = '+fmtP(fmul(pA,pB))+'.<br>'+verdict+fig;
   }
 };
 
@@ -943,13 +1155,24 @@ const CALCIND=numMode({
 });
 
 /* ---------- Deux épreuves successives indépendantes ---------- */
-const DICE_EV=[['un 6',F(1,6)],['un nombre pair',F(1,2)],['un multiple de 3',F(1,3)],['un nombre supérieur ou égal à 5',F(1,3)],['un nombre impair',F(1,2)],['un nombre inférieur ou égal à 2',F(1,3)]];
+const DICE_EV=[
+  ['un 6',F(1,6),function(x){return x===6;}],['un nombre pair',F(1,2),function(x){return x%2===0;}],
+  ['un multiple de 3',F(1,3),function(x){return x%3===0;}],['un nombre supérieur ou égal à 5',F(1,3),function(x){return x>=5;}],
+  ['un nombre impair',F(1,2),function(x){return x%2===1;}],['un nombre inférieur ou égal à 2',F(1,3),function(x){return x<=2;}]];
+const DD_EV=[
+  ['un double (deux faces identiques)',function(a,b){return a===b;}],['une somme égale à 7',function(a,b){return a+b===7;}],
+  ['au moins un 6',function(a,b){return a===6||b===6;}],['une somme supérieure ou égale à 10',function(a,b){return a+b>=10;}],
+  ['deux nombres pairs',function(a,b){return a%2===0&&b%2===0;}],['deux nombres différents',function(a,b){return a!==b;}]];
+function ddCount(i){let c=0;for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)if(DD_EV[i][1](a,b))c++;return c;}
 const URN_EV={
   BB:'deux boules blanches',RR:'deux boules rouges',BthenR:'une boule blanche puis une boule rouge (dans cet ordre)',
   BR:'une boule blanche et une boule rouge (dans un ordre quelconque)',atB:'au moins une boule blanche',atR:'au moins une boule rouge'
 };
+/* Feuilles de l'arbre (BB, BR, RB, RR) qui réalisent chaque événement. */
+const URN_LEAVES={BB:['ab'],RR:['nanb'],BthenR:['anb'],BR:['anb','nab'],atB:['ab','anb','nab'],atR:['anb','nab','nanb']};
 function rpVal(q){
   if(q.kind==='dc')return fmul(DICE_EV[q.d][1],F(1,2));
+  if(q.kind==='dd')return F(ddCount(q.d),36);
   if(q.kind==='urn3'){
     const n=q.b+q.r+q.v,same=sumF([q.b,q.r,q.v].map(function(x){return fmul(F(x,n),F(x,n));}));
     return q.ev==='same'?same:fcomp(same);
@@ -964,40 +1187,60 @@ function rpVal(q){
     default:return fcomp(fmul(pb,pb));
   }
 }
+function urnTree(q){
+  const n=q.b+q.r,pb=F(q.b,n),pr=F(q.r,n);
+  const v={pa:pb,pna:pr,b1:pb,nb1:pr,b2:pb,nb2:pr,ab:fmul(pb,pb),anb:fmul(pb,pr),nab:fmul(pr,pb),nanb:fmul(pr,pr)};
+  return treeFig([['B','R'],['B','R']],v,['pa','pna','b1','nb1','b2','nb2'],['ab','anb','nab','nanb'],'Arbre des deux tirages avec remise, issues favorables en couleur',URN_LEAVES[q.ev]);
+}
 const REPET=numMode({
-  label:'Deux épreuves successives',desc:'Tirages avec remise, dé puis pièce : on multiplie, car les épreuves sont indépendantes.',target:{facile:40,moyen:60,difficile:80},
+  label:'Deux épreuves successives',desc:'Tirages avec remise (urne dessinée), dé puis pièce, deux dés : on multiplie, car les épreuves sont indépendantes.',target:{facile:40,moyen:60,difficile:80},
   gen(L){
-    const kind=pick([['urn','urn','urn'],['urn','urn','urn','dc'],['urn','urn3','urn3','dc']][L.lv]);
+    const kind=pick([['urn','urn','urn'],['urn','urn','urn','dc','dd'],['urn','urn3','urn3','dc','dd','dd']][L.lv]);
     if(kind==='dc')return {m:'repet',kind:kind,d:rnd(0,DICE_EV.length-1),side:pick(['pile','face'])};
+    if(kind==='dd')return {m:'repet',kind:kind,d:rnd(0,DD_EV.length-1)};
     if(kind==='urn3'){const n=pick([10,20]),b=rnd(2,n-4),r=rnd(1,n-b-2);return {m:'repet',kind:kind,b:b,r:r,v:n-b-r,ev:pick(['same','diff'])};}
-    const n=pick([[5,10],[4,5,8,10,20],[10,20,25]][L.lv]),b=rnd(1,n-1);
+    const n=pick([[5,10],[4,5,10,20],[10,20,25]][L.lv]),b=rnd(1,n-1);
     return {m:'repet',kind:kind,b:b,r:n-b,ev:pick([['BB','RR','BthenR'],['BB','RR','BthenR','BR','atB','atR'],['BR','atB','atR','BR']][L.lv])};
   },
   vals(q){return [rpVal(q)];},
   labels(){return ['Probabilité ='];},
   prompt(q){
     if(q.kind==='dc')return 'On lance un dé équilibré à six faces, puis une pièce équilibrée. Calcule la probabilité d’obtenir '+DICE_EV[q.d][0]+' puis '+q.side+'.';
-    const base='Une urne contient '+bou(q.b,'blanche')+(q.kind==='urn3'?', ':' et ')+bou(q.r,'rouge')+(q.kind==='urn3'?' et '+bou(q.v,'verte'):'')+'. On tire une boule au hasard, on note sa couleur et on la remet dans l’urne ; puis on recommence. ';
+    if(q.kind==='dd')return 'On lance deux dés équilibrés à six faces. Calcule la probabilité d’obtenir '+DD_EV[q.d][0]+'.';
+    const base='Une urne contient '+bou(q.b,'blanche')+(q.kind==='urn3'?', ':' et ')+bou(q.r,'rouge')+(q.kind==='urn3'?' et '+bou(q.v,'verte'):'')+'. On tire une boule au hasard, on note sa couleur et on la remet dans l’urne ; puis on recommence.'+urnFig(q.b,q.r,q.kind==='urn3'?q.v:0);
     if(q.kind==='urn3')return base+'Calcule la probabilité d’obtenir '+(q.ev==='same'?'deux boules de la même couleur':'deux boules de couleurs différentes')+'.';
     return base+'Calcule la probabilité d’obtenir '+URN_EV[q.ev]+'.';
   },
   explain(q){
     const v=rpVal(q),R='<strong>'+fmtP(v)+'</strong>.';
-    if(q.kind==='dc'){const d=DICE_EV[q.d][1];return 'Le dé et la pièce sont deux épreuves indépendantes : P = P('+DICE_EV[q.d][0]+') × P('+q.side+') = '+dot(d,F(1,2))+' = '+R;}
+    if(q.kind==='dd'){
+      const K=ddCount(q.d);
+      return 'Les deux lancers sont indépendants : chacun des 36 couples (dé 1 ; dé 2) a la probabilité 1/6 × 1/6 = 1/36.<br>'
+        +'Les couples qui réalisent « '+DD_EV[q.d][0]+' » sont en couleur : il y en a '+K+'. P = '+K+'/36 = '+R
+        +gridFig([1,2,3,4,5,6],[1,2,3,4,5,6],function(i,j){return {on:DD_EV[q.d][1](i+1,j+1),t:''};},{rt:'Dé 1',ct:'Dé 2',cw:34,ch:28});
+    }
+    if(q.kind==='dc'){
+      const d=DICE_EV[q.d],col=q.side==='pile'?0:1;
+      return 'Le dé et la pièce sont deux épreuves indépendantes : P = P('+d[0]+') × P('+q.side+') = '+dot(d[1],F(1,2))+' = '+R
+        +gridFig([1,2,3,4,5,6],['Pile','Face'],function(i,j){const on=d[2](i+1)&&j===col;return {on:on,t:on?'1/12':''};},{rt:'Dé',ct:'Pièce',cw:58,ch:28});
+    }
     if(q.kind==='urn3'){
-      const n=q.b+q.r+q.v,t=[q.b,q.r,q.v].map(function(x){return F(x,n);}),sq=t.map(function(x){return fmul(x,x);});
+      const n=q.b+q.r+q.v,t=[q.b,q.r,q.v].map(function(x){return F(x,n);}),sq=t.map(function(x){return fmul(x,x);}),same=q.ev==='same';
       return 'Tirages avec remise : les deux tirages sont identiques et indépendants.<br>P(blanche) = '+fmtP(t[0])+', P(rouge) = '+fmtP(t[1])+', P(verte) = '+fmtP(t[2])+'.<br>'
         +'Deux boules de la même couleur : (B ; B), (R ; R) ou (V ; V) : '+sq.map(fmtP).join(' + ')+' = '+fmtP(sumF(sq))+'.'
-        +(q.ev==='same'?'<br>Donc P = '+R:'<br>« Couleurs différentes » est le contraire : P = 1 − '+fmtP(sumF(sq))+' = '+R);
+        +(same?'<br>Donc P = '+R:'<br>« Couleurs différentes » est le contraire : P = 1 − '+fmtP(sumF(sq))+' = '+R)
+        +gridFig(['B','R','V'],['B','R','V'],function(i,j){return {on:(i===j)===same,t:fmtP(fmul(t[i],t[j]))};},{rt:'Tirage 1',ct:'Tirage 2',cw:66,ch:30})
+        +'<p class="legend">Chaque case est la probabilité du couple (tirage 1 ; tirage 2). Cases en couleur : celles qui conviennent.</p>';
     }
     const n=q.b+q.r,pb=F(q.b,n),pr=F(q.r,n);
     const head='Tirages avec remise : les deux tirages sont identiques et indépendants, et au 2<sup>e</sup> niveau de l’arbre on retrouve les mêmes probabilités.<br>P(B) = '+q.b+'/'+n+' = '+fmtP(pb)+' et P(R) = '+q.r+'/'+n+' = '+fmtP(pr)+'.<br>';
-    if(q.ev==='BB')return head+'P(B ; B) = P(B) × P(B) = '+dot(pb,pb)+' = '+R;
-    if(q.ev==='RR')return head+'P(R ; R) = P(R) × P(R) = '+dot(pr,pr)+' = '+R;
-    if(q.ev==='BthenR')return head+'P(B ; R) = P(B) × P(R) = '+dot(pb,pr)+' = '+R;
-    if(q.ev==='BR')return head+'Deux issues : (B ; R) et (R ; B), de même probabilité '+dot(pb,pr)+' = '+fmtP(fmul(pb,pr))+'.<br>P = 2 × '+fmtP(fmul(pb,pr))+' = '+R;
-    if(q.ev==='atB')return head+'« Au moins une blanche » est le contraire de « aucune blanche » (R ; R) : P = 1 − P(R ; R) = 1 − '+dot(pr,pr)+' = 1 − '+fmtP(fmul(pr,pr))+' = '+R;
-    return head+'« Au moins une rouge » est le contraire de « aucune rouge » (B ; B) : P = 1 − P(B ; B) = 1 − '+dot(pb,pb)+' = 1 − '+fmtP(fmul(pb,pb))+' = '+R;
+    const tree=urnTree(q)+'<p class="legend">Les chemins qui réalisent l’événement sont en couleur : on multiplie le long de chaque chemin, puis on additionne les chemins.</p>';
+    if(q.ev==='BB')return head+'P(B ; B) = P(B) × P(B) = '+dot(pb,pb)+' = '+R+tree;
+    if(q.ev==='RR')return head+'P(R ; R) = P(R) × P(R) = '+dot(pr,pr)+' = '+R+tree;
+    if(q.ev==='BthenR')return head+'P(B ; R) = P(B) × P(R) = '+dot(pb,pr)+' = '+R+tree;
+    if(q.ev==='BR')return head+'Deux issues : (B ; R) et (R ; B), de même probabilité '+dot(pb,pr)+' = '+fmtP(fmul(pb,pr))+'.<br>P = 2 × '+fmtP(fmul(pb,pr))+' = '+R+tree;
+    if(q.ev==='atB')return head+'« Au moins une blanche » est le contraire de « aucune blanche » (R ; R) : P = 1 − P(R ; R) = 1 − '+dot(pr,pr)+' = 1 − '+fmtP(fmul(pr,pr))+' = '+R+tree;
+    return head+'« Au moins une rouge » est le contraire de « aucune rouge » (B ; B) : P = 1 − P(B ; B) = 1 − '+dot(pb,pb)+' = 1 − '+fmtP(fmul(pb,pb))+' = '+R+tree;
   }
 });
 
@@ -1069,6 +1312,16 @@ const BERN=numMode({
     return head+'Au moins deux succès sur 3 : exactement 2 succès (3 chemins) ou 3 succès (1 chemin).<br>P = 3 × p² × q + p³ = 3 × '+fmtP(fmul(fpow(p,2),np))+' + '+fmtP(p3)+' = '+fmtP(p2)+' + '+fmtP(p3)+' = '+R;
   }
 });
+
+(function(){
+  const ex=BERN.explain,cnt=function(s){return s.split('S').length-1;};
+  BERN.explain=function(q){
+    const hl=q.kind==='path'?function(s){return s===q.s;}:(q.kind==='paths'||q.kind==='prob'?function(s){return cnt(s)===q.k;}:
+      (q.kind==='none'?function(s){return cnt(s)===0;}:(q.kind==='atl1'?function(s){return cnt(s)>=1;}:function(s){return cnt(s)>=2;})));
+    return ex(q)+bernFig(q.n,q.p,hl)
+      +'<p class="legend">Branche du haut : succès S, branche du bas : échec '+ov('S')+'. Chemins en couleur : ceux qui conviennent ; à droite, la probabilité de chaque chemin.</p>';
+  };
+})();
 
 /* ---------- Questions de cours ---------- */
 const PAB=PQ('A','B'),PBA=PQ('B','A');
