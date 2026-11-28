@@ -71,14 +71,23 @@ a.go:hover{filter:brightness(1.08)}
 mark{background:none;color:var(--accent);font-weight:700}
 .empty{text-align:center;color:var(--muted);padding:32px 10px}
 .foot{color:var(--muted);font-size:.85rem;margin-top:28px}
-.news{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--radius);padding:12px 14px;margin:0 0 16px}
-.news .nh{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.news .tag{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:2px 9px;margin-right:6px}
-.news ul{margin:.45rem 0 0;padding-left:1.1rem;font-size:.93rem}
-.news li{margin:.3rem 0}
-.news a{color:var(--accent);font-weight:600}
-.news .nx{font:inherit;font-size:.85rem;background:none;border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:4px 10px;min-height:36px;cursor:pointer;flex:none}
+.news{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--radius);padding:10px 14px;margin:0 0 16px;font-size:.93rem}
+.news .nh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.news .tag{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:2px 9px;margin-right:6px;white-space:nowrap}
+.news .np{margin:2px 0 0}
+.news .nx{font:inherit;font-size:1.25rem;line-height:1;background:none;border:1px solid var(--accent);color:var(--accent);border-radius:8px;width:36px;height:36px;padding:0;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .news .nx:hover{background:var(--surface)}
+.news summary{cursor:pointer;color:var(--accent);font-weight:600;list-style:none;display:inline-block;padding:4px 0;min-height:32px}
+.news summary::-webkit-details-marker{display:none}
+.news summary::after{content:" ▾"}
+.news details[open] summary::after{content:" ▴"}
+.news .sc,.news details[open] .so{display:none}
+.news details[open] .sc{display:inline}
+.news .nl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 0}
+.news .nl a{background:var(--surface);border:1px solid var(--line);border-radius:9px;min-height:38px;padding:6px 4px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--accent);font-weight:600;font-size:.88rem;text-decoration:none}
+.news .nl a:hover{border-color:var(--accent)}
+.news .nq{margin:8px 0 0;color:var(--muted);font-size:.85rem}
+@media (min-width:521px){.news .nl{grid-template-columns:repeat(6,1fr)}}
 @media (max-width:520px){.row .s{display:none}.body{padding-left:14px}}
 </style>
 </head>
@@ -92,12 +101,16 @@ mark{background:none;color:var(--accent);font-weight:700}
 <p class="lead" id="count"></p>
 
 <aside class="news" id="news" aria-labelledby="newsT">
-  <div class="nh"><span><span class="tag">Nouveau</span><strong id="newsT">Problèmes type bac dans tous les entraînements</strong></span><button type="button" class="nx" id="newsX" hidden>Masquer</button></div>
-  <ul>
-    <li>Un énoncé concret, plusieurs questions enchaînées, une correction détaillée avec un schéma : bénéfice, balle lancée ou enclos en <a href="second-degre/training/index.html?mode=bac">second degré</a>, placement, loyer ou adhérents en <a href="suites/training/index.html?mode=bac">suites</a>, médiane et hauteur en <a href="equation-droite/training/index.html?mode=bac">équation de droite</a>, tangente et cercle de diamètre en <a href="equation-cercle/training/index.html?mode=bac">équation de cercle</a>, octet, couleur RVB et ASCII en <a href="nsi-representation-donnees/training/index.html?mode=bac">NSI</a>, et en <a href="probabilites-conditionnelles/training/index.html?mode=bac">probabilités</a>.</li>
-    <li>Dans les entraînements à QCM (droite, cercle, NSI), on répond à chaque partie puis on valide : la question est réussie si toutes les parties le sont.</li>
-    <li>Toujours là : le training <a href="probabilites-conditionnelles/training/index.html">probabilités conditionnelles</a> et le bouton « Accueil » dans chaque entraînement.</li>
-  </ul>
+  <div class="nh"><span><span class="tag">Nouveau</span><strong id="newsT">Problèmes type bac partout</strong></span><button type="button" class="nx" id="newsX" aria-label="Masquer les nouveautés" hidden>×</button></div>
+  <p class="np">Un énoncé, plusieurs questions, une correction en schéma.</p>
+  <details id="newsD">
+    <summary><span class="so">Voir le détail</span><span class="sc">Masquer le détail</span></summary>
+    <div class="nl">
+      <a href="second-degre/training/index.html?mode=bac">Second degré</a><a href="suites/training/index.html?mode=bac">Suites</a><a href="equation-droite/training/index.html?mode=bac">Droite</a>
+      <a href="equation-cercle/training/index.html?mode=bac">Cercle</a><a href="nsi-representation-donnees/training/index.html?mode=bac">NSI</a><a href="probabilites-conditionnelles/training/index.html?mode=bac">Probabilités</a>
+    </div>
+    <p class="nq">Pour les QCM (droite, cercle, NSI) : une réponse par partie, puis « Valider ». Un bouton « Accueil » est présent dans chaque entraînement.</p>
+  </details>
 </aside>
 
 <div class="search">
@@ -161,6 +174,7 @@ const NEWS_ID='2026-11-28-bac';
 let newsGone=false;
 try{newsGone=localStorage.getItem('maths:news')===NEWS_ID;}catch(e){}
 $('newsX').hidden=false;
+$('newsD').open=window.matchMedia('(min-width:521px)').matches;
 $('newsX').addEventListener('click',function(){
   newsGone=true;
   try{localStorage.setItem('maths:news',NEWS_ID);}catch(e){}
