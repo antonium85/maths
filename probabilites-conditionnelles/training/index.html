@@ -142,6 +142,8 @@ sub{font-size:.72em;line-height:0}
 .tbl td.dim{opacity:.35}
 .tbl td.tot{box-shadow:inset 0 0 0 2px var(--accent);font-weight:700}
 .card .tablewrap{margin:8px 0 12px}
+.qs{margin:.7rem 0 0;padding-left:1.3rem}
+.qs li{margin:.35rem 0}
 .legend{color:var(--muted);font-size:.85rem;margin:6px 0 0}
 .legend .sw{display:inline-block;width:.8em;height:.8em;border-radius:3px;border:1px solid var(--accent);vertical-align:-1px;margin:0 2px 0 8px}
 .legend .sw:first-child{margin-left:0}
@@ -325,7 +327,7 @@ function sumF(a){return a.reduce(function(s,x){return fadd(s,x);},[0,1]);}
    Sinon (1/3, 81/256…), on l'affiche en fraction et un décimal correctement arrondi est accepté. */
 function terminating(d){return 1000000%d===0;}
 function fmtDecF(f){const x=f[0]/f[1];const s=Math.abs(x).toFixed(6).replace(/0+$/,'').replace(/\.$/,'');return (x<0?MINUS:'')+s.replace('.',',');}
-function approx(f){const x=f[0]/f[1];return (x<0?MINUS:'')+Math.abs(x).toFixed(Math.abs(x)<0.1?3:2).replace('.',',');}
+function approx(f){const x=Math.abs(f[0]/f[1]);return (f[0]<0?MINUS:'')+x.toFixed(x<0.1||x>0.99?3:2).replace('.',',');}
 function fmtP(f){return f[1]===1?fmtInt(f[0]):(terminating(f[1])?fmtDecF(f):fmtInt(f[0])+'/'+f[1]);}
 function fmtBoth(f){
   if(f[1]===1)return fmtInt(f[0]);
@@ -407,7 +409,11 @@ const TCTX=[
   {intro:'Une salle de sport compte {N} adhérents.',who:'On choisit un adhérent au hasard.',A:'l’adhérent a un abonnement annuel',B:'l’adhérent vient le week-end',ra:'Abonnement annuel',rn:'Autre abonnement',cb:'Vient le week-end',cn:'Ne vient pas le week-end',
    noun:'l’adhérent',pr:[['a un abonnement annuel','a un autre abonnement'],['vient le week-end','ne vient pas le week-end']]},
   {intro:'Une entreprise emploie {N} salariés.',who:'On choisit un salarié au hasard.',A:'le salarié est cadre',B:'le salarié télétravaille',ra:'Cadres',rn:'Non-cadres',cb:'Télétravail',cn:'Présentiel',
-   noun:'le salarié',pr:[['est cadre','n’est pas cadre'],['télétravaille','travaille en présentiel']]}
+   noun:'le salarié',pr:[['est cadre','n’est pas cadre'],['télétravaille','travaille en présentiel']]},
+  {intro:'Un sondage porte sur {N} habitants d’une ville.',who:'On choisit un habitant au hasard.',A:'l’habitant a moins de 30 ans',B:'l’habitant va travailler à vélo',ra:'Moins de 30 ans',rn:'30 ans ou plus',cb:'À vélo',cn:'Autre moyen',
+   noun:'l’habitant',pr:[['a moins de 30 ans','a 30 ans ou plus'],['va travailler à vélo','ne va pas travailler à vélo']]},
+  {intro:'Une bibliothèque a interrogé {N} lecteurs.',who:'On choisit un lecteur au hasard.',A:'le lecteur emprunte des romans',B:'le lecteur emprunte des bandes dessinées',ra:'Romans',rn:'Pas de romans',cb:'BD',cn:'Pas de BD',
+   noun:'le lecteur',pr:[['emprunte des romans','n’emprunte pas de romans'],['emprunte des BD','n’emprunte pas de BD']]}
 ];
 /* c = [[A∩B, A∩B̄], [Ā∩B, Ā∩B̄]] ; un événement est [variable (0 = A, 1 = B), complémentaire (0/1)]. */
 function tcount(c,es){
@@ -556,24 +562,42 @@ function treeFig(nm,v,show,leaves,alt,hl){
 
 /* ---------- Données d'énoncés : maladie / pièces / courriels ---------- */
 const PCTX=[
-  {c:'M',e:'T',pop:'individus',
+  {c:'M',e:'T',pop:'individus',ct:'l’individu est porteur de la maladie',et:'le test est positif',one:'un individu',
    defs:'On note M l’événement « l’individu est porteur de la maladie » et T l’événement « le test est positif ».',
    intro:function(p,s,y,comp){return 'Dans une population, '+p+NB+'% des individus sont porteurs d’une maladie. Un test est positif pour '+s+NB+'% des porteurs et '+(comp?'négatif pour '+(100-y)+NB+'% des non-porteurs.':'positif pour '+y+NB+'% des non-porteurs.');},
    qE:'la probabilité que le test soit positif',qnE:'la probabilité que le test soit négatif',
    bpos:'Un individu choisi au hasard a un test positif. Quelle est la probabilité qu’il soit porteur de la maladie ?',
    bneg:'Un individu choisi au hasard a un test négatif. Quelle est la probabilité qu’il ne soit pas porteur de la maladie ?'},
-  {c:'A',e:'D',pop:'pièces',
+  {c:'A',e:'D',pop:'pièces',ct:'la pièce vient de la machine 1',et:'la pièce est défectueuse',one:'une pièce',
    defs:'On note A l’événement « la pièce vient de la machine 1 » et D l’événement « la pièce est défectueuse ».',
    intro:function(p,s,y,comp){return 'Une usine fabrique des pièces avec deux machines. La machine 1 produit '+p+NB+'% des pièces, dont '+s+NB+'% sont défectueuses. Parmi les pièces de la machine 2, '+(comp?(100-y)+NB+'% sont conformes.':y+NB+'% sont défectueuses.');},
    qE:'la probabilité qu’une pièce soit défectueuse',qnE:'la probabilité qu’une pièce soit conforme',
    bpos:'Une pièce choisie au hasard est défectueuse. Quelle est la probabilité qu’elle vienne de la machine 1 ?',
    bneg:'Une pièce choisie au hasard est conforme. Quelle est la probabilité qu’elle vienne de la machine 2 ?'},
-  {c:'S',e:'F',pop:'courriels',
+  {c:'S',e:'F',pop:'courriels',ct:'le courriel est un spam',et:'le filtre classe le courriel comme spam',one:'un courriel',
    defs:'On note S l’événement « le courriel est un spam » et F l’événement « le filtre classe le courriel comme spam ».',
    intro:function(p,s,y,comp){return p+NB+'% des courriels reçus sont des spams. Un filtre classe comme spam '+s+NB+'% des spams et '+(comp?'laisse passer '+(100-y)+NB+'% des courriels légitimes.':'classe aussi comme spam '+y+NB+'% des courriels légitimes.');},
    qE:'la probabilité qu’un courriel soit classé comme spam',qnE:'la probabilité qu’un courriel ne soit pas classé comme spam',
    bpos:'Un courriel choisi au hasard est classé comme spam. Quelle est la probabilité que ce soit réellement un spam ?',
-   bneg:'Un courriel choisi au hasard n’est pas classé comme spam. Quelle est la probabilité que ce soit un courriel légitime ?'}
+   bneg:'Un courriel choisi au hasard n’est pas classé comme spam. Quelle est la probabilité que ce soit un courriel légitime ?'},
+  {c:'I',e:'S',pop:'élèves',ct:'l’élève est interne',et:'l’élève reste à l’étude du soir',one:'un élève',
+   defs:'On note I l’événement « l’élève est interne » et S l’événement « l’élève reste à l’étude du soir ».',
+   intro:function(p,s,y,comp){return 'Dans un lycée, '+p+NB+'% des élèves sont internes. '+s+NB+'% des internes restent à l’étude du soir, et '+(comp?(100-y)+NB+'% des externes quittent le lycée à la fin des cours.':y+NB+'% des externes restent aussi à l’étude du soir.');},
+   qE:'la probabilité qu’un élève reste à l’étude du soir',qnE:'la probabilité qu’un élève quitte le lycée à la fin des cours',
+   bpos:'Un élève choisi au hasard reste à l’étude du soir. Quelle est la probabilité qu’il soit interne ?',
+   bneg:'Un élève choisi au hasard quitte le lycée à la fin des cours. Quelle est la probabilité qu’il soit externe ?'},
+  {c:'F',e:'A',rare:true,pop:'transactions',ct:'la transaction est frauduleuse',et:'une alerte est déclenchée',one:'une transaction',
+   defs:'On note F l’événement « la transaction est frauduleuse » et A l’événement « une alerte est déclenchée ».',
+   intro:function(p,s,y,comp){return p+NB+'% des transactions par carte bancaire sont frauduleuses. Le système de sécurité déclenche une alerte pour '+s+NB+'% des transactions frauduleuses et '+(comp?'n’en déclenche pas pour '+(100-y)+NB+'% des transactions légitimes.':'en déclenche aussi une pour '+y+NB+'% des transactions légitimes.');},
+   qE:'la probabilité qu’une alerte soit déclenchée',qnE:'la probabilité qu’aucune alerte ne soit déclenchée',
+   bpos:'Une alerte est déclenchée sur une transaction choisie au hasard. Quelle est la probabilité que la transaction soit réellement frauduleuse ?',
+   bneg:'Aucune alerte n’est déclenchée sur une transaction choisie au hasard. Quelle est la probabilité que la transaction soit légitime ?'},
+  {c:'R',e:'B',pop:'matins',ct:'il pleut',et:'le bus est en retard',one:'un matin',
+   defs:'On note R l’événement « il pleut » et B l’événement « le bus est en retard ».',
+   intro:function(p,s,y,comp){return 'Dans une ville, il pleut '+p+NB+'% des matins. Quand il pleut, le bus est en retard '+s+NB+'% du temps ; quand il ne pleut pas, '+(comp?'il est à l’heure '+(100-y)+NB+'% du temps.':'il est en retard '+y+NB+'% du temps.');},
+   qE:'la probabilité que le bus soit en retard un matin',qnE:'la probabilité que le bus soit à l’heure un matin',
+   bpos:'Un matin choisi au hasard, le bus est en retard. Quelle est la probabilité qu’il pleuve ?',
+   bneg:'Un matin choisi au hasard, le bus est à l’heure. Quelle est la probabilité qu’il ne pleuve pas ?'}
 ];
 /* p = P(C), s = P_C(E), y = P_C̄(E), en pourcentages. */
 function pVals(q){
@@ -588,11 +612,13 @@ function pTree(q,show,leaves,hl){
   return treeFig([C.c,C.e],t,show,leaves,'Arbre pondéré complet : '+C.c+' puis '+C.e,hl);
 }
 function pGen(lv,bayes){
-  const ctx=rnd(0,PCTX.length-1);
+  let ctx;
+  do{ctx=rnd(0,PCTX.length-1);}while(PCTX[ctx].rare&&lv===0);
   let p,s,y,comp,ask;
   if(lv===0){p=pick([10,20,25,30,40,50,60,70,80]);s=pick([50,60,70,80,90,100,40]);y=pick([10,20,30,40,5]);comp=false;ask='E';}
   else if(lv===1){p=rnd(1,19)*5;s=rnd(10,19)*5;y=rnd(1,8)*5;comp=Math.random()<0.5;ask=pick(['E','E','nE']);}
   else{p=rnd(1,60);s=rnd(60,99);y=rnd(1,30);comp=Math.random()<0.75;ask=pick(['E','nE']);}
+  if(PCTX[ctx].rare){p=pick([1,2,3,4,5]);s=rnd(14,19)*5;y=pick([1,2,3,4,5]);comp=Math.random()<0.5;}
   if(bayes){
     if(lv===0){
       /* niveau facile : p = 50 % et résultat décimal */
@@ -995,7 +1021,9 @@ const ISTORY=[
   {w:'On choisit un client au hasard.',A:'le client a une carte de fidélité',B:'le client achète en ligne'},
   {w:'On choisit un jour de l’année au hasard.',A:'il pleut ce jour-là',B:'le bus est en retard ce jour-là'},
   {w:'On choisit un habitant de la ville au hasard.',A:'l’habitant possède un vélo',B:'l’habitant est étudiant'},
-  {w:'On choisit un patient au hasard.',A:'le patient est fumeur',B:'le patient a une maladie respiratoire'}
+  {w:'On choisit un patient au hasard.',A:'le patient est fumeur',B:'le patient a une maladie respiratoire'},
+  {w:'On choisit un élève au hasard.',A:'l’élève prend le bus pour venir au lycée',B:'l’élève a un frère ou une sœur dans le même lycée'},
+  {w:'On choisit un spectateur au hasard.',A:'le spectateur est venu en famille',B:'le spectateur a acheté du pop-corn'}
 ];
 const ISTORY_INC=[
   {w:'On choisit un élève du lycée au hasard.',A:'l’élève est en Seconde',B:'l’élève est en Terminale'},
@@ -1092,7 +1120,9 @@ const ICTX=[
   {A:'l’individu a la maladie m',B:'l’individu a la maladie n',intro:'Dans une population, un individu est atteint de la maladie m avec la probabilité {a} et de la maladie n avec la probabilité {b}. On choisit un individu au hasard.'},
   {A:'on tombe dans un bouchon sur l’autoroute A6',B:'on tombe dans un bouchon sur l’autoroute A7',intro:'Lors d’un week-end prolongé, la probabilité de tomber dans un bouchon est {a} sur l’autoroute A6 et {b} sur l’autoroute A7.'},
   {A:'la machine 1 tombe en panne',B:'la machine 2 tombe en panne',intro:'Un jour donné, la machine 1 tombe en panne avec la probabilité {a} et la machine 2 avec la probabilité {b}.'},
-  {A:'le joueur réussit son premier lancer franc',B:'le joueur réussit son second lancer franc',intro:'Un joueur réussit son premier lancer franc avec la probabilité {a} et son second avec la probabilité {b}.'}
+  {A:'le joueur réussit son premier lancer franc',B:'le joueur réussit son second lancer franc',intro:'Un joueur réussit son premier lancer franc avec la probabilité {a} et son second avec la probabilité {b}.'},
+  {A:'le premier feu est vert',B:'le second feu est vert',intro:'Sur un trajet, la probabilité que le premier feu soit vert est {a} et celle que le second feu soit vert est {b}.'},
+  {A:'le capteur 1 détecte l’intrusion',B:'le capteur 2 détecte l’intrusion',intro:'Un système d’alarme comporte deux capteurs indépendants : le capteur 1 détecte une intrusion avec la probabilité {a} et le capteur 2 avec la probabilité {b}.'}
 ];
 const ISMALL=[F(5,1000),F(1,100),F(2,100),F(4,100),F(5,100),F(12,100),F(15,100),F(35,100),F(42,100),F(63,100),F(8,10)];
 function icVals(q){
@@ -1250,7 +1280,9 @@ const BCTX=[
   function(q){return 'Une pièce truquée tombe sur pile avec la probabilité '+fmtP(q.p)+'. On la lance '+q.n+' fois de suite. Un succès est « obtenir pile ».';},
   function(q){return 'Une urne contient '+bou(q.nb,'blanche')+' et '+bou(q.nr,'rouge')+'. On tire une boule au hasard, on la remet, et on répète '+q.n+' fois. Un succès est « tirer une boule blanche ».';},
   function(q){return 'Un QCM comporte '+q.n+' questions ; chacune propose 4 réponses dont une seule est correcte. Un élève répond au hasard. Un succès est « donner la bonne réponse ».';},
-  function(q){return 'On lance '+q.n+' fois de suite un dé équilibré à six faces. Un succès est « obtenir un 6 ».';}
+  function(q){return 'On lance '+q.n+' fois de suite un dé équilibré à six faces. Un succès est « obtenir un 6 ».';},
+  function(q){return 'Dans une grande production, chaque pièce est défectueuse avec la probabilité '+fmtP(q.p)+'. On contrôle '+q.n+' pièces prélevées au hasard. Un succès est « trouver une pièce défectueuse ».';},
+  function(q){return 'Une graine germe avec la probabilité '+fmtP(q.p)+'. On plante '+q.n+' graines, de façon indépendante. Un succès est « la graine germe ».';}
 ];
 function pathHTML(s){return s.split('').map(function(ch){return ch==='S'?'S':ov('S');}).join(' ');}
 function pathsWith(n,k){
@@ -1273,7 +1305,7 @@ const BERN=numMode({
   label:'Épreuves de Bernoulli',desc:'Répéter n fois une épreuve à deux issues : chemins de l’arbre, exactement k succès, au moins un succès.',target:{facile:40,moyen:60,difficile:90},
   gen(L){
     const kind=pick([['path','paths','prob','prob'],['path','prob','none','atl1'],['prob','atl1','atl2','none']][L.lv]);
-    const ctx=pick([[0,1,2],[0,1,2,3],[0,1,2,3,4]][L.lv]);
+    const ctx=pick([[0,1,2,5,6],[0,1,2,3,5,6],[0,1,2,3,4,5,6]][L.lv]);
     const o={m:'bern',kind:kind,ctx:ctx};
     if(ctx===3)o.p=F(1,4);else if(ctx===4)o.p=F(1,6);
     else if(ctx===2){const n=pick([5,10]);o.nb=rnd(1,n-1);o.nr=n-o.nb;o.p=F(o.nb,n);}
@@ -1322,6 +1354,73 @@ const BERN=numMode({
       +'<p class="legend">Branche du haut : succès S, branche du bas : échec '+ov('S')+'. Chemins en couleur : ceux qui conviennent ; à droite, la probabilité de chaque chemin.</p>';
   };
 })();
+
+/* ---------- Problème type bac : un énoncé, des questions enchaînées ---------- */
+function bacGen(L){
+  const kind=pick([['guide'],['guide','diag'],['diag','chain','chain']][L.lv]);
+  let o=null;
+  if(kind==='chain'){
+    /* P(E) doit avoir une seule décimale pour que la partie « répétitions » reste décimale. */
+    for(let t=0;t<4000&&!o;t++){
+      const c=pGen(1,false);
+      if(!PCTX[c.ctx].rare&&(c.p*c.s+(100-c.p)*c.y)%1000===0)o=c;
+    }
+    if(!o)o={ctx:0,p:50,s:80,y:20,comp:false,ask:'E'};
+  }else o=pGen(kind==='guide'?Math.min(L.lv,1):L.lv,false);
+  o.m='bac';o.kind=kind;
+  return o;
+}
+function bacVals(q){
+  const v=pVals(q);
+  if(q.kind==='guide')return [v.cE,v.ncE,v.pE];
+  if(q.kind==='diag')return [v.cE,v.pE,fdiv(v.cE,v.pE),fdiv(v.ncnE,v.pnE)];
+  const p=v.pE,np=fcomp(p);
+  return [p,fmul(F(3),fmul(fmul(p,p),np)),fcomp(fpow(np,3))];
+}
+function bacLabels(q){
+  const C=PCTX[q.ctx];
+  if(q.kind==='guide')return [PP(cap(C.c,C.e))+' =',PP(cap(ov(C.c),C.e))+' =',PP(C.e)+' ='];
+  if(q.kind==='diag')return [PP(cap(C.c,C.e))+' =',PP(C.e)+' =',PQ(C.e,C.c)+' =',PQ(ov(C.e),ov(C.c))+' ='];
+  return [PP(C.e)+' =','Exactement 2 succès =','Au moins 1 succès ='];
+}
+function bacPrompt(q){
+  const C=PCTX[q.ctx],li=function(a){return '<ol class="qs">'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>';};
+  if(q.kind==='guide'){
+    return pIntro(q)+pTree(q,['pa','pna','b1','nb1','b2','nb2'],[])
+      +li(['Calcule '+m(PP(cap(C.c,C.e)))+'.','Calcule '+m(PP(cap(ov(C.c),C.e)))+'.','Déduis-en '+m(PP(C.e))+' : '+C.qE+'.']);
+  }
+  if(q.kind==='diag'){
+    return pIntro(q)
+      +li(['Calcule '+m(PP(cap(C.c,C.e)))+'.','Calcule '+m(PP(C.e))+' : '+C.qE+'.',C.bpos+' Calcule '+m(PQ(C.e,C.c))+'.',C.bneg+' Calcule '+m(PQ(ov(C.e),ov(C.c)))+'.']);
+  }
+  return pIntro(q)+' On choisit trois fois de suite, de façon indépendante, '+C.one+' au hasard. Un succès est « '+C.et+' ».'
+    +li(['Calcule '+m(PP(C.e))+'.','Quelle est la probabilité d’obtenir exactement 2 succès ?','Quelle est la probabilité d’obtenir au moins 1 succès ?']);
+}
+function bacExplain(q){
+  const C=PCTX[q.ctx],v=pVals(q),all=['pa','pna','b1','nb1','b2','nb2'],lf=['ab','anb','nab','nanb'],tr=pTree(q,all,lf,['ab','nab']);
+  const S=function(n){return '<strong>'+n+'.</strong> ';};
+  const l1=S(1)+'P('+cap(C.c,C.e)+') = P('+C.c+') × '+PQ(C.c,C.e)+' = '+dot(v.p,v.s)+' = '+fmtP(v.cE)+'.<br>';
+  const l2=S(2)+'P('+cap(ov(C.c),C.e)+') = P('+ov(C.c)+') × '+PQ(ov(C.c),C.e)+' = '+dot(v.np,v.y)+' = '+fmtP(v.ncE)+'.<br>';
+  const head=pExplainTree(q);
+  if(q.kind==='guide')return head+l1+l2+S(3)+'Probabilités totales : P('+C.e+') = '+fmtP(v.cE)+' + '+fmtP(v.ncE)+' = <strong>'+fmtP(v.pE)+'</strong>.'+tr;
+  if(q.kind==='diag'){
+    return head+l1
+      +S(2)+'P('+C.e+') = P('+cap(C.c,C.e)+') + P('+cap(ov(C.c),C.e)+') = '+fmtP(v.cE)+' + '+dot(v.np,v.y)+' = <strong>'+fmtP(v.pE)+'</strong>.<br>'
+      +S(3)+PQ(C.e,C.c)+' = P('+cap(C.c,C.e)+') / P('+C.e+') = '+fmtP(v.cE)+' / '+fmtP(v.pE)+' = <strong>'+fmtBoth(fdiv(v.cE,v.pE))+'</strong>.<br>'
+      +S(4)+PQ(ov(C.e),ov(C.c))+' = P('+cap(ov(C.c),ov(C.e))+') / P('+ov(C.e)+') = '+fmtP(v.ncnE)+' / '+fmtP(v.pnE)+' = <strong>'+fmtBoth(fdiv(v.ncnE,v.pnE))+'</strong>.'
+      +tr+freqFig(Object.assign({},q,{ask:'pos'}));
+  }
+  const p=v.pE,np=fcomp(p);
+  return head+S(1)+'P('+C.e+') = '+fmtP(v.cE)+' + '+fmtP(v.ncE)+' = <strong>'+fmtP(p)+'</strong> (probabilités totales).<br>'
+    +S(2)+'Trois épreuves identiques et indépendantes, de probabilité de succès p = '+fmtP(p)+' : 3 chemins ont exactement 2 succès, chacun de probabilité p² × q = '+pw(p,2)+' × '+fmtP(np)+'. P = 3 × '+fmtP(fmul(fpow(p,2),np))+' = <strong>'+fmtP(fmul(F(3),fmul(fpow(p,2),np)))+'</strong>.<br>'
+    +S(3)+'« Au moins 1 succès » est le contraire de « aucun succès » : P = 1 − q³ = 1 − '+pw(np,3)+' = <strong>'+fmtP(fcomp(fpow(np,3)))+'</strong>.'
+    +tr+bernFig(3,p,function(s){return s.split('S').length-1===2;})
+    +'<p class="legend">Arbre de Bernoulli : chemins à exactement 2 succès en couleur.</p>';
+}
+const BAC=numMode({
+  label:'Problème type bac',desc:'Un énoncé, plusieurs questions enchaînées : arbre, probabilités totales, probabilité d’une cause, répétitions.',target:{facile:90,moyen:150,difficile:210},
+  gen:bacGen,vals:bacVals,labels:bacLabels,prompt:bacPrompt,explain:bacExplain
+});
 
 /* ---------- Questions de cours ---------- */
 const PAB=PQ('A','B'),PBA=PQ('B','A');
@@ -1375,7 +1474,7 @@ const COURSM={
   explain:function(q){return COURS[q.i].ex;}
 };
 
-const MODE_KEYS=['table','formula','tree','total','bayes','indep','calcind','repet','bern','cours'];
+const MODE_KEYS=['table','formula','tree','total','bayes','indep','calcind','repet','bern','bac','cours'];
 const MODES={
   table:numMode({
     label:'Tableau d’effectifs',desc:'Proportions, « et », « ou » et « sachant que » à partir d’un tableau croisé.',target:{facile:30,moyen:45,difficile:60},
@@ -1394,6 +1493,7 @@ const MODES={
   calcind:CALCIND,
   repet:REPET,
   bern:BERN,
+  bac:BAC,
   cours:COURSM
 };
 function targetFor(q){return MODES[q.m].target[q.level||'moyen'];}

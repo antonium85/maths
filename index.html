@@ -71,6 +71,14 @@ a.go:hover{filter:brightness(1.08)}
 mark{background:none;color:var(--accent);font-weight:700}
 .empty{text-align:center;color:var(--muted);padding:32px 10px}
 .foot{color:var(--muted);font-size:.85rem;margin-top:28px}
+.news{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--radius);padding:12px 14px;margin:0 0 16px}
+.news .nh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.news .tag{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:2px 9px;margin-right:6px}
+.news ul{margin:.45rem 0 0;padding-left:1.1rem;font-size:.93rem}
+.news li{margin:.3rem 0}
+.news a{color:var(--accent);font-weight:600}
+.news .nx{font:inherit;font-size:.85rem;background:none;border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:4px 10px;min-height:36px;cursor:pointer;flex:none}
+.news .nx:hover{background:var(--surface)}
 @media (max-width:520px){.row .s{display:none}.body{padding-left:14px}}
 </style>
 </head>
@@ -82,6 +90,15 @@ mark{background:none;color:var(--accent);font-weight:700}
 
 <h1 id="title">Que veux-tu travailler ?</h1>
 <p class="lead" id="count"></p>
+
+<aside class="news" id="news" aria-labelledby="newsT">
+  <div class="nh"><span><span class="tag">Nouveau</span><strong id="newsT">Probabilités conditionnelles</strong></span><button type="button" class="nx" id="newsX" hidden>Masquer</button></div>
+  <ul>
+    <li>Un entraînement complet en 11 types d’exercices : tableaux, arbres pondérés, probabilités totales, indépendance, épreuves de Bernoulli. <a href="probabilites-conditionnelles/training/index.html">Essayer</a></li>
+    <li>Des situations concrètes et des corrections en schémas (tableaux surlignés, chemins d’arbre en couleur, fréquences naturelles, urnes, grilles de dés), jusqu’au <a href="probabilites-conditionnelles/training/index.html?mode=bac">problème type bac</a>.</li>
+    <li>Un bouton « Accueil » dans chaque entraînement pour revenir ici.</li>
+  </ul>
+</aside>
 
 <div class="search">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -109,7 +126,7 @@ const TRAININGS=[
   {dir:'probabilites-conditionnelles',title:'Probabilités conditionnelles',sub:'Tableaux, arbres pondérés, indépendance, Bernoulli',cat:'Probabilités',ico:'Pₐ',modes:[
     ['table','Tableau d’effectifs'],['formula','Traduire et calculer'],['tree','Arbre pondéré'],['total','Probabilités totales'],
     ['bayes','Probabilité d’une cause'],['indep','Indépendance : reconnaître'],['calcind','Indépendance : calculer'],
-    ['repet','Deux épreuves successives'],['bern','Épreuves de Bernoulli'],['cours','Questions de cours']]},
+    ['repet','Deux épreuves successives'],['bern','Épreuves de Bernoulli'],['bac','Problème type bac'],['cours','Questions de cours']]},
   {dir:'equation-droite',title:'Équation de droite',sub:'y = mx + p, cartésienne, intersections',cat:'Géométrie',ico:'y=',modes:[
     ['read','Lire m et p'],['point','Point sur la droite'],['slope','Coefficient directeur'],['pm','Équation avec un point et m'],
     ['eq2pts','Droite passant par deux points'],['graph','Lecture graphique'],['para','Parallèles et perpendiculaires'],
@@ -139,6 +156,16 @@ function hl(s,k){
 }
 
 let cat='Tout',openDir=null;
+/* Encart « Nouveautés » : masquable, et il réapparaît quand NEWS_ID change. */
+const NEWS_ID='2026-11-28';
+let newsGone=false;
+try{newsGone=localStorage.getItem('maths:news')===NEWS_ID;}catch(e){}
+$('newsX').hidden=false;
+$('newsX').addEventListener('click',function(){
+  newsGone=true;
+  try{localStorage.setItem('maths:news',NEWS_ID);}catch(e){}
+  render();$('q').focus();
+});
 const root=$('root'),q=$('q'),cats=$('cats');
 
 function render(){
@@ -174,6 +201,7 @@ function render(){
     if(rows)html+='<div class="gh">'+esc(c)+'</div><div class="list">'+rows+'</div>';
   });
   root.innerHTML=html;
+  $('news').hidden=newsGone||!!k;
   $('empty').hidden=shown>0;
 }
 
