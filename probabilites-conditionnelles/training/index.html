@@ -1,0 +1,1391 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Probabilités · entraînement</title>
+<meta name="description" content="Entraînement chronométré sur les probabilités conditionnelles et l’indépendance (Première) : tableaux, arbres pondérés, probabilités totales, indépendance, épreuves de Bernoulli.">
+<style>
+:root{
+  --bg:#f6f7fb;--surface:#ffffff;--text:#1c1f2b;--muted:#5b6275;--line:#dfe3ee;
+  --accent:#3f4fd8;--accent-ink:#ffffff;--accent-soft:#e8eaff;
+  --ok:#14773c;--ok-soft:#e3f6ea;--bad:#b4232a;--bad-soft:#fdecec;--warn:#9a5b00;
+  --radius:14px;
+  --math:"Cambria Math","STIX Two Math","Latin Modern Math",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12141c;--surface:#1b1e29;--text:#eceef6;--muted:#a1a8bd;--line:#2c3144;
+    --accent:#8c97ff;--accent-ink:#10122a;--accent-soft:#252a4d;
+    --ok:#5fd18a;--ok-soft:#173424;--bad:#ff8a8f;--bad-soft:#3a1d20;--warn:#f1b560}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.brand{font:inherit;font-weight:700;background:none;border:0;color:var(--text);cursor:pointer;padding:8px 0}
+.brand span{color:var(--accent)}
+main{padding:20px 0 48px}
+h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0 .5rem}
+h2{font-size:1.15rem;margin:1.6rem 0 .6rem}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+h1:focus,h2:focus{outline:none}
+.lead{color:var(--muted);margin:0 0 1rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:10px 16px;border-radius:12px;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.confirm{color:var(--warn);border-color:var(--warn)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:.9rem}
+.btn.big{width:100%;font-size:1.1rem;min-height:52px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+details.card summary{cursor:pointer;font-weight:600}
+details.card[open] summary{margin-bottom:10px}
+details.card ul{margin:.4rem 0 .8rem;padding-left:1.2rem}
+details.card li{margin:.25rem 0}
+.mode-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:600px){.mode-grid{grid-template-columns:1fr 1fr}}
+.mode{position:relative;display:block;cursor:pointer}
+.mode input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.mbody{display:block;height:100%;background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.mbody strong{display:block}
+.mbody small{display:block;color:var(--muted)}
+.mbody em{display:block;font-style:normal;color:var(--muted);font-size:.85rem;margin-top:4px}
+.mode input:checked + .mbody{border-color:var(--accent);background:var(--accent-soft)}
+.mode input:focus-visible + .mbody{outline:3px solid var(--accent);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:block;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 16px;font-weight:600;min-height:44px;line-height:26px}
+.seg input:checked + span{border-color:var(--accent);background:var(--accent-soft)}
+.seg input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+.hint{color:var(--muted);font-size:.9rem;margin:.5rem 0 0}
+.quizbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.badge{display:inline-block;background:var(--accent-soft);border-radius:999px;padding:2px 10px;font-size:.85rem;margin-left:6px}
+.timers{display:flex;gap:14px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.timer.over{color:var(--warn);font-weight:700}
+.pbar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:14px}
+.pbar>div{height:100%;background:var(--accent);width:0;transition:width .25s}
+.prompt{margin:0 0 14px;font-size:1.05rem}
+.prompt:focus{outline:none}
+.math{font-family:var(--math);font-size:1.35em;white-space:nowrap}
+.field{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.field label{min-width:7.5rem;font-weight:600}
+.field input{flex:1;min-width:0;font:inherit;font-size:1.2rem;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--text);min-height:48px}
+.field input:focus{border-color:var(--accent)}
+.field input[readonly]{opacity:.8}
+.choices{display:grid;gap:10px;margin-bottom:10px}
+.choice{font-family:var(--math);font-size:1.2rem;text-align:left;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);cursor:pointer;min-height:48px}
+.choice:hover:not(:disabled){border-color:var(--accent)}
+.choice:disabled{cursor:default;color:var(--text)}
+.choice.right{border-color:var(--ok);background:var(--ok-soft)}
+.choice.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.keys{display:none;gap:8px;margin-top:10px}
+@media(pointer:coarse){.keys{display:flex}}
+.keys button{font:inherit;font-size:1.2rem;min-width:52px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.formmsg{margin:8px 0 0;color:var(--bad);font-weight:600;min-height:1.5em}
+.fb{margin-top:14px;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.fb.ok{background:var(--ok-soft);border-color:var(--ok)}
+.fb.bad{background:var(--bad-soft);border-color:var(--bad)}
+.fb p{margin:0 0 6px}
+.explain{margin:8px 0 12px;font-size:.97rem}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.85rem}
+.err{margin:10px 0}
+.err .math{font-size:1.2em}
+.err details{margin-top:6px}
+.err summary{cursor:pointer;color:var(--accent);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.95rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-weight:600;font-size:.85rem}
+tr:last-child td{border-bottom:0}
+.tablewrap{overflow-x:auto}
+.explain p{margin:0 0 8px}
+.note{color:var(--muted);font-size:.85rem;margin-top:28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+sub{font-size:.72em;line-height:0}
+.ov{text-decoration:overline;text-decoration-thickness:1px;text-underline-offset:0}
+.rh{color:var(--muted);font-size:.88rem}
+.tbl td{text-align:center}
+.tbl th[scope=row]{white-space:nowrap}
+.graph{display:block;width:100%;max-width:340px;height:auto;margin:10px auto;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.err .graph{max-width:240px;margin-left:0}
+.graph .gl{stroke:var(--muted);stroke-width:1.6;fill:none}
+.graph .gp{fill:var(--accent)}
+.graph .go{stroke:var(--text);stroke-width:1.4}
+.graph text{fill:var(--text);font:700 15px system-ui,sans-serif}
+.graph text.gt{font:600 12.5px system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.graph text.gr{fill:var(--accent);font:700 13px system-ui,sans-serif}
+.lhs{display:flex;align-items:center;gap:6px;min-width:0}
+a.home{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:40px;padding:0 12px 0 9px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);text-decoration:none;font-weight:600;font-size:.9rem}
+a.home:hover{border-color:var(--accent);color:var(--accent)}
+a.home svg{width:18px;height:18px;flex:none}
+a.home.armed{border-color:var(--warn);color:var(--warn)}
+@media(max-width:520px){a.home{padding:0 9px}a.home span{display:none}a.home.armed span{display:inline}}
+
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="lhs">
+    <a class="home" id="homeLink" href="../../index.html" aria-label="Retour à l’accueil des entraînements" title="Accueil des entraînements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg><span>Accueil</span></a>
+    <button class="brand" id="brandBtn" type="button">Probabilités <span>· entraînement</span></button>
+  </div>
+  <button class="btn small" id="progBtn" type="button">Ma progression</button>
+</div></header>
+
+<main class="wrap">
+<noscript><p class="card">Cette page a besoin de JavaScript pour générer les exercices.</p></noscript>
+
+<!-- ACCUEIL -->
+<section id="home" aria-labelledby="homeTitle">
+  <h1 id="homeTitle">Probabilités conditionnelles et indépendance</h1>
+  <p class="lead">Séries chronométrées de questions courtes. Chaque erreur est corrigée avec la méthode, puis ajoutée à ton carnet pour être retravaillée plus tard.</p>
+
+  <details class="card" id="memo">
+    <summary>Rappels : formules et astuces</summary>
+    <ul>
+      <li><strong>Probabilité conditionnelle</strong> (P(A) ≠ 0) : <span class="math">P<sub>A</sub>(B) = P(A ∩ B) / P(A)</span> est la probabilité de B sachant que A est réalisé. Dans un tableau d’effectifs, on ne regarde que la ligne (ou la colonne) de A : effectif(A ∩ B) / effectif(A).</li>
+      <li><strong>Arbre pondéré</strong> : la somme des probabilités des branches issues d’un même nœud vaut 1, donc <span class="math">P<sub>A</sub>(<span class="ov">B</span>) = 1 − P<sub>A</sub>(B)</span>. On multiplie le long d’un chemin : <span class="math">P(A ∩ B) = P(A) × P<sub>A</sub>(B)</span>.</li>
+      <li><strong>Probabilités totales</strong> : <span class="math">P(B) = P(A ∩ B) + P(<span class="ov">A</span> ∩ B) = P(A) × P<sub>A</sub>(B) + P(<span class="ov">A</span>) × P<sub><span class="ov">A</span></sub>(B)</span>. On additionne les chemins de l’arbre qui mènent à B.</li>
+      <li><strong>Inverser un conditionnement</strong> : <span class="math">P<sub>B</sub>(A) = P(A ∩ B) / P(B)</span>, avec P(B) calculée par les probabilités totales. En général P<sub>A</sub>(B) ≠ P<sub>B</sub>(A) (« positif sachant malade » n’est pas « malade sachant positif »).</li>
+      <li><strong>Indépendance</strong> : A et B sont indépendants si <span class="math">P(A ∩ B) = P(A) × P(B)</span>, ou encore P<sub>A</sub>(B) = P(B). Alors <span class="ov">A</span> et B (de même A et <span class="ov">B</span>, <span class="ov">A</span> et <span class="ov">B</span>) sont aussi indépendants, et P(A ∪ B) = P(A) + P(B) − P(A) × P(B). Incompatibles (P(A ∩ B) = 0) ne veut pas dire indépendants.</li>
+      <li><strong>Deux épreuves successives indépendantes</strong> (tirages avec remise, dé puis pièce) : au deuxième niveau de l’arbre, ce ne sont pas des probabilités conditionnelles, ce sont les mêmes qu’au premier. « Au moins un » = 1 − « aucun ».</li>
+      <li><strong>Épreuve de Bernoulli</strong> : deux issues, succès (probabilité p) et échec (probabilité 1 − p). Pour n répétitions identiques et indépendantes, un chemin à k succès a pour probabilité p<sup>k</sup>(1 − p)<sup>n−k</sup> ; il reste à le multiplier par le nombre de chemins (3 chemins pour 2 succès sur 3 épreuves).</li>
+      <li><strong>Réponses</strong> : un décimal (0,28), une fraction (7/25) ou un pourcentage (28 %). Quand le résultat n’est pas décimal (1/3, 17/66…), donne la fraction ou un décimal arrondi à 0,01 près (ou plus précis).</li>
+    </ul>
+  </details>
+
+  <h2>1. Choisis un entraînement</h2>
+  <div class="mode-grid" id="modeGrid" role="radiogroup" aria-label="Type d’entraînement"></div>
+
+  <h2>2. Niveau</h2>
+  <div class="seg" role="radiogroup" aria-label="Niveau" id="levelSeg">
+    <label><input type="radio" name="level" value="facile"><span>Facile</span></label>
+    <label><input type="radio" name="level" value="moyen"><span>Moyen</span></label>
+    <label><input type="radio" name="level" value="difficile"><span>Difficile</span></label>
+  </div>
+  <p class="hint" id="levelHint"></p>
+
+  <h2>3. Nombre de questions</h2>
+  <div class="seg" role="radiogroup" aria-label="Nombre de questions" id="lenSeg">
+    <label><input type="radio" name="len" value="5"><span>5</span></label>
+    <label><input type="radio" name="len" value="10"><span>10</span></label>
+    <label><input type="radio" name="len" value="15"><span>15</span></label>
+  </div>
+
+  <h2>4. Chrono</h2>
+  <div class="seg" role="radiogroup" aria-label="Chrono" id="timedSeg">
+    <label><input type="radio" name="timed" value="1"><span>Avec chrono</span></label>
+    <label><input type="radio" name="timed" value="0"><span>Sans chrono</span></label>
+  </div>
+  <p class="hint">Sans chrono, rien n’est minuté : prends le temps de poser les calculs.</p>
+
+  <div class="row">
+    <button class="btn primary big" id="startBtn" type="button">Commencer la série</button>
+  </div>
+  <div class="row">
+    <button class="btn" id="bookBtn" type="button">Carnet d’erreurs</button>
+  </div>
+  <p class="hint">Le carnet regroupe les questions ratées. Une question réussie depuis le carnet en sort.</p>
+  <p class="note" id="storeNote" hidden>Ce navigateur bloque l’enregistrement local : l’historique et le carnet seront perdus à la fermeture de la page.</p>
+  <p class="note">Page statique : aucune donnée n’est envoyée nulle part. L’historique et le carnet restent dans ce navigateur, sur cet appareil.</p>
+</section>
+
+<!-- QUESTIONS -->
+<section id="quiz" hidden aria-label="Série en cours">
+  <div class="quizbar">
+    <div><strong id="qNum"></strong><span class="badge" id="qMode"></span></div>
+    <div class="timers" id="timers" aria-hidden="true"><span>Total <b id="tTotal">0:00</b></span><span id="tQ" class="timer">0 s</span></div>
+    <button class="btn ghost small" id="quitBtn" type="button">Quitter</button>
+  </div>
+  <div class="pbar" aria-hidden="true"><div id="pfill"></div></div>
+  <div class="card">
+    <div class="prompt" id="qPrompt"></div>
+    <form id="qForm" autocomplete="off" novalidate>
+      <div id="qFields"></div>
+      <div id="qChoices" class="choices"></div>
+      <div class="actions">
+        <button type="submit" class="btn primary" id="submitBtn">Valider</button>
+      </div>
+      <div class="keys" id="keys" aria-hidden="true">
+        <button type="button" data-k="/" tabindex="-1">/</button>
+        <button type="button" data-k="," tabindex="-1">,</button>
+        <button type="button" data-k="%" tabindex="-1">%</button>
+      </div>
+      <p class="formmsg" id="formMsg" role="alert"></p>
+    </form>
+    <div id="feedback" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- BILAN -->
+<section id="results" hidden aria-labelledby="resTitle">
+  <h2 id="resTitle">Bilan de la série</h2>
+  <div class="stats" id="resStats"></div>
+  <p id="resMsg" class="lead"></p>
+  <div id="resErrors"></div>
+  <div class="row" id="resActions"></div>
+</section>
+
+<!-- PROGRESSION -->
+<section id="progress" hidden aria-labelledby="progTitle">
+  <h2 id="progTitle">Ma progression</h2>
+  <div id="progBody"></div>
+  <div class="row">
+    <button class="btn" id="progHome" type="button">Retour</button>
+    <button class="btn ghost" id="progReset" type="button">Effacer l’historique</button>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+
+/* ==LOGIC-START== */
+const MINUS='−',NB=' ';
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a;}
+function F(n,d){if(d===undefined)d=1;if(d<0){n=-n;d=-d;}const g=gcd(n,d)||1;return [n/g,d/g];}
+function fmtInt(n){return n<0?MINUS+Math.abs(n):String(n);}
+function fneg(f){return [-f[0],f[1]];}
+function fadd(x,y){return F(x[0]*y[1]+y[0]*x[1],x[1]*y[1]);}
+function fsub(x,y){return fadd(x,fneg(y));}
+function fmul(x,y){return F(x[0]*y[0],x[1]*y[1]);}
+function fdiv(x,y){return F(x[0]*y[1],x[1]*y[0]);}
+function fpow(x,k){let r=[1,1];for(let i=0;i<k;i++)r=fmul(r,x);return r;}
+function fcomp(x){return fsub([1,1],x);}
+function pc(n){return F(n,100);}
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=arr[i];arr[i]=arr[j];arr[j]=t;}return arr;}
+function binom(n,k){let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return Math.round(r);}
+function bou(n,col){return n+' boule'+(n>1?'s':'')+' '+col+(n>1?'s':'');}
+function sumF(a){return a.reduce(function(s,x){return fadd(s,x);},[0,1]);}
+
+/* Une fraction est « décimale » si elle s'écrit avec au plus 6 décimales (dénominateur qui divise 10⁶) : on l'affiche et on l'exige alors en décimal exact.
+   Sinon (1/3, 81/256…), on l'affiche en fraction et un décimal correctement arrondi est accepté. */
+function terminating(d){return 1000000%d===0;}
+function fmtDecF(f){const x=f[0]/f[1];const s=Math.abs(x).toFixed(6).replace(/0+$/,'').replace(/\.$/,'');return (x<0?MINUS:'')+s.replace('.',',');}
+function approx(f){const x=f[0]/f[1];return (x<0?MINUS:'')+Math.abs(x).toFixed(Math.abs(x)<0.1?3:2).replace('.',',');}
+function fmtP(f){return f[1]===1?fmtInt(f[0]):(terminating(f[1])?fmtDecF(f):fmtInt(f[0])+'/'+f[1]);}
+function fmtBoth(f){
+  if(f[1]===1)return fmtInt(f[0]);
+  if(terminating(f[1]))return fmtDecF(f)+' = '+fmtInt(f[0])+'/'+f[1];
+  return fmtInt(f[0])+'/'+f[1]+' ≈ '+approx(f);
+}
+function mkChoices(correct,cands){
+  const opts=[correct];
+  for(let i=0;i<cands.length&&opts.length<4;i++){if(opts.indexOf(cands[i])<0)opts.push(cands[i]);}
+  shuffle(opts);
+  return {opts:opts,correct:opts.indexOf(correct)};
+}
+
+/* Réponse saisie : entier, fraction a/b, décimal (virgule ou point) ou pourcentage. */
+function parseNum(str){
+  let s=String(str).trim().replace(/[−–—]/g,'-').replace(/\s+/g,'').replace(/,/g,'.');
+  if(!s)return null;
+  let pct=false;
+  if(s.charAt(s.length-1)==='%'){pct=true;s=s.slice(0,-1);}
+  let r=s.match(/^([+-]?\d+)\/(\d+)$/);
+  if(r&&!pct){const n=parseInt(r[1],10),d=parseInt(r[2],10);if(d===0)return null;return {f:F(n,d)};}
+  r=s.match(/^[+-]?(\d+(\.\d*)?|\.\d+)$/);
+  if(!r)return null;
+  if(pct)return {val:parseFloat(s)/100};
+  return r[2]===undefined&&s.indexOf('.')<0?{f:F(parseInt(s,10),1)}:{val:parseFloat(s)};
+}
+/* Valeur exacte attendue. Si elle n'est pas décimale, un arrondi correct à 2, 3 ou 4 décimales est accepté. */
+function eqProb(p,f){
+  if(!p)return false;
+  if(p.f)return p.f[0]*f[1]===f[0]*p.f[1];
+  const ev=f[0]/f[1];
+  if(Math.abs(p.val-ev)<1e-9)return true;
+  if(terminating(f[1]))return false;
+  for(let k=2;k<=4;k++){const s=Math.pow(10,k);if(Math.abs(p.val-Math.round(ev*s)/s)<1e-9)return true;}
+  return false;
+}
+
+/* Notations (HTML) : le complémentaire est surligné, l'indice des probabilités conditionnelles est un <sub>. */
+function m(s){return '<span class="math">'+s+'</span>';}
+function ov(x){return '<span class="ov">'+x+'</span>';}
+function E(l,c){return c?ov(l):l;}
+function PP(x){return 'P('+x+')';}
+function PQ(c,x){return 'P<sub>'+c+'</sub>('+x+')';}
+function cap(a,b){return a+' ∩ '+b;}
+function pw(f,k){const s=fmtP(f);return (f[1]===1&&f[0]>=0?s:'('+s+')')+SUP_(k);}
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';
+function SUP_(k){return String(k).replace(/\d/g,function(d){return SUP[d];});}
+/* Écrit les probabilités sous forme décimale dans un produit ou une somme : « 0,4 × 0,7 ». */
+function dot(a,b){return fmtP(a)+' × '+fmtP(b);}
+
+const LEVELS={
+  facile:{label:'Facile',desc:'Tableaux avec totaux, probabilités en dixièmes, une seule étape de calcul.',lv:0},
+  moyen:{label:'Moyen',desc:'Probabilités conditionnelles, arbres pondérés, indépendance, deux épreuves successives.',lv:1},
+  difficile:{label:'Difficile',desc:'Données en complémentaire, formule de Bayes, tableaux sans totaux, répétitions de Bernoulli.',lv:2}
+};
+
+/* Mode à réponses numériques : vals(q) donne les valeurs exactes (fractions), labels(q) l'intitulé de chaque champ. */
+function numMode(o){
+  const M={label:o.label,desc:o.desc,target:o.target,needAll:true,gen:o.gen,explain:o.explain};
+  M.prompt=function(q){
+    const nt=o.vals(q).some(function(f){return !terminating(f[1]);});
+    return o.prompt(q)+(nt?' <span class="rh">(fraction, ou décimal arrondi à 0,01)</span>':'');
+  };
+  M.fields=function(q){return o.labels(q).map(function(l){return {label:l};});};
+  M.solve=function(q){return {vals:o.vals(q).map(fmtP)};};
+  M.check=function(q,ans){const v=o.vals(q);return v.every(function(f,i){return eqProb(parseNum(ans.vals[i]),f);});};
+  M.answer=function(q){const v=o.vals(q),l=o.labels(q);return v.map(function(f,i){return l[i]+' '+fmtBoth(f);}).join(' ; ');};
+  return M;
+}
+
+/* ---------- Tableaux d'effectifs ---------- */
+const TCTX=[
+  {intro:'Un lycée compte {N} élèves.',who:'On choisit un élève au hasard.',A:'l’élève est une fille',B:'l’élève est demi-pensionnaire',ra:'Filles',rn:'Garçons',cb:'Demi-pensionnaires',cn:'Externes'},
+  {intro:'Une enquête porte sur {N} clients d’un magasin.',who:'On choisit un client au hasard.',A:'le client a plus de 40 ans',B:'le client a acheté en ligne',ra:'Plus de 40 ans',rn:'40 ans ou moins',cb:'Achat en ligne',cn:'Achat en magasin'},
+  {intro:'Un essai clinique porte sur {N} patients atteints d’une maladie.',who:'On choisit un patient au hasard.',A:'le patient a reçu le traitement',B:'le patient est guéri',ra:'Traités',rn:'Non traités',cb:'Guéris',cn:'Non guéris'},
+  {intro:'Une salle de sport compte {N} adhérents.',who:'On choisit un adhérent au hasard.',A:'l’adhérent a un abonnement annuel',B:'l’adhérent vient le week-end',ra:'Abonnement annuel',rn:'Autre abonnement',cb:'Vient le week-end',cn:'Ne vient pas le week-end'},
+  {intro:'Une entreprise emploie {N} salariés.',who:'On choisit un salarié au hasard.',A:'le salarié est cadre',B:'le salarié télétravaille',ra:'Cadres',rn:'Non-cadres',cb:'Télétravail',cn:'Présentiel'}
+];
+/* c = [[A∩B, A∩B̄], [Ā∩B, Ā∩B̄]] ; un événement est [variable (0 = A, 1 = B), complémentaire (0/1)]. */
+function tcount(c,es){
+  let s=0;
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+    const idx=[i,j];
+    if(es.every(function(e){return idx[e[0]]===e[1];}))s+=c[i][j];
+  }
+  return s;
+}
+function tN(c){return c[0][0]+c[0][1]+c[1][0]+c[1][1];}
+function evS(e){return E(e[0]===0?'A':'B',e[1]);}
+function tableHTML(q){
+  const C=TCTX[q.ctx],c=q.c,N=tN(c);
+  const rt=[c[0][0]+c[0][1],c[1][0]+c[1][1]],ct=[c[0][0]+c[1][0],c[0][1]+c[1][1]];
+  let h='<div class="tablewrap"><table class="tbl"><thead><tr><th></th><th>'+C.cb+'</th><th>'+C.cn+'</th>'+(q.tot?'<th>Total</th>':'')+'</tr></thead><tbody>';
+  h+='<tr><th scope="row">'+C.ra+'</th><td>'+c[0][0]+'</td><td>'+c[0][1]+'</td>'+(q.tot?'<td>'+rt[0]+'</td>':'')+'</tr>';
+  h+='<tr><th scope="row">'+C.rn+'</th><td>'+c[1][0]+'</td><td>'+c[1][1]+'</td>'+(q.tot?'<td>'+rt[1]+'</td>':'')+'</tr>';
+  if(q.tot)h+='<tr><th scope="row">Total</th><td>'+ct[0]+'</td><td>'+ct[1]+'</td><td>'+N+'</td></tr>';
+  return h+'</tbody></table></div>';
+}
+function tableGen(lv){
+  const N=pick([[100,200,50,40,80],[120,150,200,250,300,60],[180,240,360,400,500,320]][lv]);
+  let c=null;
+  for(let t=0;t<300&&!c;t++){
+    const nA=rnd(Math.ceil(N*0.3),Math.floor(N*0.7)),nB=rnd(Math.ceil(N*0.3),Math.floor(N*0.7)),mn=Math.ceil(N*0.06);
+    const a=Math.max(nA+nB-N+mn,mn),b=Math.min(nA,nB)-mn;
+    if(a>b)continue;
+    const nAB=rnd(a,b);
+    c=[[nAB,nA-nAB],[nB-nAB,N-nA-nB+nAB]];
+  }
+  return c||[[N*0.3,N*0.2],[N*0.2,N*0.3]];
+}
+function rndEv(v,withC){return [v,withC?rnd(0,1):0];}
+function tAsk(lv){
+  const t=pick([['p','p','i'],['p','i','c','c'],['c','c','u','i']][lv]);
+  if(t==='p')return {t:t,e:[rndEv(rnd(0,1),lv>0)]};
+  if(t==='i')return {t:t,e:lv===0?[[0,0],[1,0]]:[rndEv(0,true),rndEv(1,true)]};
+  if(t==='u')return {t:t,e:[[0,0],[1,0]]};
+  const v=rnd(0,1);
+  return {t:t,e:[rndEv(v,lv>1),rndEv(1-v,lv>1)]};
+}
+function tVal(q){
+  const c=q.c,N=tN(c),a=q.ask;
+  if(a.t==='p'||a.t==='i')return F(tcount(c,a.e),N);
+  if(a.t==='u')return F(tcount(c,[[0,0]])+tcount(c,[[1,0]])-tcount(c,[[0,0],[1,0]]),N);
+  return F(tcount(c,a.e),tcount(c,[a.e[0]]));
+}
+function tLabel(q){
+  const a=q.ask;
+  if(a.t==='p')return PP(evS(a.e[0]));
+  if(a.t==='i')return PP(cap(evS(a.e[0]),evS(a.e[1])));
+  if(a.t==='u')return PP('A ∪ B');
+  return PQ(evS(a.e[0]),evS(a.e[1]));
+}
+function tExplain(q){
+  const c=q.c,N=tN(c),a=q.ask,v=tVal(q),nm=function(n){return '<strong>'+n+'</strong>';};
+  let t='';
+  if(!q.tot){
+    const nA=tcount(c,[[0,0]]),nB=tcount(c,[[1,0]]);
+    t+='Totaux : effectif de A = '+c[0][0]+' + '+c[0][1]+' = '+nA+', effectif de B = '+c[0][0]+' + '+c[1][0]+' = '+nB+', effectif total = '+N+'.<br>';
+  }
+  if(a.t==='p'||a.t==='i'){
+    const n=tcount(c,a.e);
+    return t+'Équiprobabilité : P = effectif favorable / effectif total.<br>Effectif de « '+a.e.map(evS).join(' ∩ ')+' » : '+n+'. '+tLabel(q)+' = '+n+' / '+N+(v[0]*N===n&&v[1]===N?'':' = '+fmtP(v))+' → '+nm(fmtBoth(v))+'.';
+  }
+  if(a.t==='u'){
+    const nA=tcount(c,[[0,0]]),nB=tcount(c,[[1,0]]),nAB=c[0][0];
+    return t+'P(A ∪ B) = P(A) + P(B) − P(A ∩ B) = '+nA+'/'+N+' + '+nB+'/'+N+' − '+nAB+'/'+N+' = '+(nA+nB-nAB)+'/'+N+' → '+nm(fmtBoth(v))+'.<br>Autre méthode : 1 − P('+ov('A')+' ∩ '+ov('B')+') = 1 − '+c[1][1]+'/'+N+'.';
+  }
+  const nc=tcount(c,[a.e[0]]),nI=tcount(c,a.e);
+  return t+'Sachant que « '+evS(a.e[0])+' » est réalisé, on ne regarde que cette ligne (ou colonne) : effectif '+nc+'.<br>'
+    +'Parmi eux, '+nI+' vérifient « '+evS(a.e[1])+' » : '+tLabel(q)+' = '+nI+' / '+nc+' → '+nm(fmtBoth(v))+'.<br>'
+    +'Avec la formule : P('+cap(evS(a.e[0]),evS(a.e[1]))+') / P('+evS(a.e[0])+') = ('+nI+'/'+N+') / ('+nc+'/'+N+') = '+nI+'/'+nc+'.';
+}
+
+/* ---------- Arbres pondérés (figure) ---------- */
+function svgT(x,y,t,c,cls,anchor){
+  let s='<text x="'+x+'" y="'+y+'"'+(cls?' class="'+cls+'"':'')+' text-anchor="'+(anchor||'middle')+'">'+t+'</text>';
+  if(c){const w=cls==='gn'?5.5:Math.max(4,t.length*3.4);s+='<line class="go" x1="'+(x-w)+'" y1="'+(y-12.5)+'" x2="'+(x+w)+'" y2="'+(y-12.5)+'"/>';}
+  return s;
+}
+function treeVals(q){
+  const pa=pc(q.a),b1=pc(q.b),b2=pc(q.c);
+  return {pa:pa,pna:fcomp(pa),b1:b1,nb1:fcomp(b1),b2:b2,nb2:fcomp(b2),
+    ab:fmul(pa,b1),anb:fmul(pa,fcomp(b1)),nab:fmul(fcomp(pa),b2),nanb:fmul(fcomp(pa),fcomp(b2))};
+}
+/* nm = lettres des deux niveaux, show = clés affichées (les autres sont des « ? »), leaves = clés des feuilles affichées à droite. */
+function treeFig(nm,v,show,leaves,alt){
+  const X1=140,X2=262,Y1=[52,158],Y2=[26,78,132,184];
+  let g='';
+  function ln(x1,y1,x2,y2){g+='<line class="gl" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';}
+  function lab(x,y,k){g+='<text class="gt" x="'+x+'" y="'+(y+4)+'" text-anchor="middle">'+(show.indexOf(k)>=0?fmtP(v[k]):'?')+'</text>';}
+  g+='<circle class="gp" cx="22" cy="105" r="4"/>';
+  ln(26,103,X1-12,Y1[0]);ln(26,107,X1-12,Y1[1]);
+  lab((26+X1-12)/2-4,(103+Y1[0])/2,'pa');lab((26+X1-12)/2-4,(107+Y1[1])/2,'pna');
+  const ks=[['b1','nb1'],['b2','nb2']],ls=['ab','anb','nab','nanb'];
+  for(let i=0;i<2;i++){
+    ln(X1+12,Y1[i],X2-12,Y2[2*i]);ln(X1+12,Y1[i],X2-12,Y2[2*i+1]);
+    lab((X1+X2)/2,(Y1[i]+Y2[2*i])/2,ks[i][0]);lab((X1+X2)/2,(Y1[i]+Y2[2*i+1])/2,ks[i][1]);
+    g+=svgT(X1,Y1[i]+5,nm[0],i===1,'gn');
+    for(let j=0;j<2;j++){
+      const y=Y2[2*i+j];
+      g+=svgT(X2,y+5,nm[1],j===1,'gn');
+      if(leaves.indexOf(ls[2*i+j])>=0)g+='<text class="gr" x="'+(X2+16)+'" y="'+(y+5)+'">'+fmtP(v[ls[2*i+j]])+'</text>';
+    }
+  }
+  return '<svg class="graph" viewBox="0 0 340 210" role="img" aria-label="'+alt+'">'+g+'</svg>';
+}
+
+/* ---------- Données d'énoncés : maladie / pièces / courriels ---------- */
+const PCTX=[
+  {c:'M',e:'T',
+   defs:'On note M l’événement « l’individu est porteur de la maladie » et T l’événement « le test est positif ».',
+   intro:function(p,s,y,comp){return 'Dans une population, '+p+NB+'% des individus sont porteurs d’une maladie. Un test est positif pour '+s+NB+'% des porteurs et '+(comp?'négatif pour '+(100-y)+NB+'% des non-porteurs.':'positif pour '+y+NB+'% des non-porteurs.');},
+   qE:'la probabilité que le test soit positif',qnE:'la probabilité que le test soit négatif',
+   bpos:'Un individu choisi au hasard a un test positif. Quelle est la probabilité qu’il soit porteur de la maladie ?',
+   bneg:'Un individu choisi au hasard a un test négatif. Quelle est la probabilité qu’il ne soit pas porteur de la maladie ?'},
+  {c:'A',e:'D',
+   defs:'On note A l’événement « la pièce vient de la machine 1 » et D l’événement « la pièce est défectueuse ».',
+   intro:function(p,s,y,comp){return 'Une usine fabrique des pièces avec deux machines. La machine 1 produit '+p+NB+'% des pièces, dont '+s+NB+'% sont défectueuses. Parmi les pièces de la machine 2, '+(comp?(100-y)+NB+'% sont conformes.':y+NB+'% sont défectueuses.');},
+   qE:'la probabilité qu’une pièce soit défectueuse',qnE:'la probabilité qu’une pièce soit conforme',
+   bpos:'Une pièce choisie au hasard est défectueuse. Quelle est la probabilité qu’elle vienne de la machine 1 ?',
+   bneg:'Une pièce choisie au hasard est conforme. Quelle est la probabilité qu’elle vienne de la machine 2 ?'},
+  {c:'S',e:'F',
+   defs:'On note S l’événement « le courriel est un spam » et F l’événement « le filtre classe le courriel comme spam ».',
+   intro:function(p,s,y,comp){return p+NB+'% des courriels reçus sont des spams. Un filtre classe comme spam '+s+NB+'% des spams et '+(comp?'laisse passer '+(100-y)+NB+'% des courriels légitimes.':'classe aussi comme spam '+y+NB+'% des courriels légitimes.');},
+   qE:'la probabilité qu’un courriel soit classé comme spam',qnE:'la probabilité qu’un courriel ne soit pas classé comme spam',
+   bpos:'Un courriel choisi au hasard est classé comme spam. Quelle est la probabilité que ce soit réellement un spam ?',
+   bneg:'Un courriel choisi au hasard n’est pas classé comme spam. Quelle est la probabilité que ce soit un courriel légitime ?'}
+];
+/* p = P(C), s = P_C(E), y = P_C̄(E), en pourcentages. */
+function pVals(q){
+  const p=pc(q.p),s=pc(q.s),y=pc(q.y),np=fcomp(p);
+  const cE=fmul(p,s),ncE=fmul(np,y),pE=fadd(cE,ncE);
+  const cnE=fmul(p,fcomp(s)),ncnE=fmul(np,fcomp(y)),pnE=fadd(cnE,ncnE);
+  return {p:p,s:s,y:y,np:np,cE:cE,ncE:ncE,pE:pE,cnE:cnE,ncnE:ncnE,pnE:pnE};
+}
+function pTree(q,show,leaves){
+  const C=PCTX[q.ctx],v=pVals(q);
+  const t={pa:v.p,pna:v.np,b1:v.s,nb1:fcomp(v.s),b2:v.y,nb2:fcomp(v.y),ab:v.cE,anb:v.cnE,nab:v.ncE,nanb:v.ncnE};
+  return treeFig([C.c,C.e],t,show,leaves,'Arbre pondéré complet : '+C.c+' puis '+C.e);
+}
+function pGen(lv,bayes){
+  const ctx=rnd(0,PCTX.length-1);
+  let p,s,y,comp,ask;
+  if(lv===0){p=pick([10,20,25,30,40,50,60,70,80]);s=pick([50,60,70,80,90,100,40]);y=pick([10,20,30,40,5]);comp=false;ask='E';}
+  else if(lv===1){p=rnd(1,19)*5;s=rnd(10,19)*5;y=rnd(1,8)*5;comp=Math.random()<0.5;ask=pick(['E','E','nE']);}
+  else{p=rnd(1,60);s=rnd(60,99);y=rnd(1,30);comp=Math.random()<0.75;ask=pick(['E','nE']);}
+  if(bayes){
+    if(lv===0){
+      /* niveau facile : p = 50 % et résultat décimal */
+      const sy=pick([[90,10],[80,20],[60,20],[75,25],[60,40],[40,10],[30,10],[70,30]]);
+      p=50;s=sy[0];y=sy[1];comp=false;
+    }
+    ask=lv===2&&Math.random()<0.4?'neg':'pos';
+  }
+  return {ctx:ctx,p:p,s:s,y:y,comp:comp,ask:ask};
+}
+function pIntro(q){const C=PCTX[q.ctx];return C.intro(q.p,q.s,q.y,q.comp)+' '+C.defs;}
+function pExplainTree(q){
+  const C=PCTX[q.ctx],v=pVals(q);
+  let t='<strong>Arbre pondéré</strong> : P('+C.c+') = '+q.p+'/100 = '+fmtP(v.p)+', donc P('+ov(C.c)+') = 1 − '+fmtP(v.p)+' = '+fmtP(v.np)+'.<br>';
+  t+=PQ(C.c,C.e)+' = '+fmtP(v.s)+'.<br>';
+  if(q.comp)t+='Piège : on donne '+(100-q.y)+NB+'% pour le cas contraire, donc '+PQ(ov(C.c),C.e)+' = 1 − '+fmtP(fcomp(v.y))+' = '+fmtP(v.y)+'.<br>';
+  else t+=PQ(ov(C.c),C.e)+' = '+fmtP(v.y)+'.<br>';
+  return t;
+}
+
+/* ---------- Univers pour les dénombrements (dé, urne, cartes) ---------- */
+const UNI=[];
+(function(){
+  function nums(n){const a=[];for(let i=1;i<=n;i++)a.push(i);return a;}
+  function isPrime(x){if(x<2)return false;for(let d=2;d*d<=x;d++)if(x%d===0)return false;return true;}
+  function numProps(wrap,n){
+    const L=[['pair',function(x){return x%2===0;}],['impair',function(x){return x%2===1;}],['multiple de 3',function(x){return x%3===0;}],['premier',isPrime]];
+    if(n===10)L.push(['multiple de 5',function(x){return x%5===0;}],['supérieur ou égal à 7',function(x){return x>=7;}],['inférieur ou égal à 4',function(x){return x<=4;}]);
+    else L.push(['supérieur ou égal à 4',function(x){return x>=4;}],['inférieur ou égal à 2',function(x){return x<=2;}]);
+    return L.map(function(p){return {t:wrap(p[0]),f:p[1]};});
+  }
+  function cards(nr,king,queen,ace,fl,fh,jokers,colors){
+    const items=[];
+    for(let s=0;s<4;s++)for(let r=0;r<nr;r++)items.push({r:r,s:s});
+    for(let j=0;j<jokers;j++)items.push({r:-1,s:-1});
+    const props=[
+      {t:'est un pique',f:function(x){return x.s===0;}},{t:'est un cœur',f:function(x){return x.s===1;}},
+      {t:'est un carreau',f:function(x){return x.s===2;}},{t:'est un trèfle',f:function(x){return x.s===3;}}];
+    if(colors)props.push({t:'est rouge',f:function(x){return x.s===1||x.s===2;}},{t:'est noire',f:function(x){return x.s===0||x.s===3;}});
+    props.push({t:'est un roi',f:function(x){return x.r===king;}},{t:'est une dame',f:function(x){return x.r===queen;}},
+      {t:'est un as',f:function(x){return x.r===ace;}},{t:'est une figure (valet, dame ou roi)',f:function(x){return x.r>=fl&&x.r<=fh;}});
+    return {items:items,props:props};
+  }
+  UNI.push({intro:'On lance un dé équilibré à six faces.',subj:'le résultat',items:nums(6),props:numProps(function(a){return 'est '+a;},6)});
+  UNI.push({intro:'Une urne contient 10 boules numérotées de 1 à 10. On tire une boule au hasard.',subj:'la boule tirée',items:nums(10),props:numProps(function(a){return 'porte un numéro '+a;},10)});
+  let c=cards(8,6,5,7,4,6,0,true);
+  UNI.push({intro:'On tire une carte au hasard dans un jeu de 32 cartes.',subj:'la carte tirée',items:c.items,props:c.props});
+  c=cards(8,6,5,7,4,6,2,false);
+  UNI.push({intro:'On tire une carte au hasard dans un jeu de 32 cartes complété par 2 jokers.',subj:'la carte tirée',items:c.items,props:c.props});
+  c=cards(13,11,10,12,9,11,0,true);
+  UNI.push({intro:'On tire une carte au hasard dans un jeu de 52 cartes.',subj:'la carte tirée',items:c.items,props:c.props});
+})();
+function ucnt(U,a,b){
+  let nA=0,nB=0,nAB=0;
+  U.items.forEach(function(x){const ia=U.props[a].f(x),ib=U.props[b].f(x);if(ia)nA++;if(ib)nB++;if(ia&&ib)nAB++;});
+  return {N:U.items.length,nA:nA,nB:nB,nAB:nAB};
+}
+function uEv(U,i){return '« '+U.subj+' '+U.props[i].t+' »';}
+function uPair(units,pred){
+  const all=[];
+  units.forEach(function(ui){
+    const U=UNI[ui];
+    for(let a=0;a<U.props.length;a++)for(let b=0;b<U.props.length;b++){
+      if(a===b)continue;
+      const c=ucnt(U,a,b);
+      if(pred(c))all.push({u:ui,a:a,b:b});
+    }
+  });
+  return all.length?pick(all):null;
+}
+
+/* ---------- Formule P_A(B) = P(A ∩ B) / P(A) ---------- */
+function fVals(q){
+  if(q.kind==='univ'){const c=ucnt(UNI[q.u],q.a,q.b);return {pa:F(c.nA,c.N),pab:F(c.nAB,c.N),c:F(c.nAB,c.nA)};}
+  return {pa:q.pa,c:q.c,pab:fmul(q.pa,q.c)};
+}
+const FORMULA=numMode({
+  label:'Formule de la conditionnelle',desc:PQ('A','B')+' = P(A ∩ B) / P(A) : retrouver l’une des trois valeurs, ou la calculer par dénombrement.',target:{facile:30,moyen:40,difficile:60},
+  gen(L){
+    const kind=pick([['cond','inter'],['cond','inter','univ'],['cond','inter','base','univ','univ']][L.lv]);
+    if(kind==='univ'){
+      const pr=uPair(L.lv===0?[0,1]:(L.lv===1?[0,1,2]:[0,1,2,4]),function(c){return c.nA>0&&c.nAB>0&&(L.lv===2||c.nAB<c.nA);});
+      return {m:'formula',kind:'univ',u:pr.u,a:pr.a,b:pr.b};
+    }
+    return {m:'formula',kind:kind,pa:F(L.lv===0?rnd(2,9)*10:rnd(1,19)*5,100),c:F(rnd(1,9)*10,100)};
+  },
+  vals(q){const v=fVals(q);return [q.kind==='inter'?v.pab:(q.kind==='base'?v.pa:v.c)];},
+  labels(q){return [q.kind==='inter'?PP(cap('A','B'))+' =':(q.kind==='base'?PP('A')+' =':PQ('A','B')+' =')];},
+  prompt(q){
+    const v=fVals(q);
+    if(q.kind==='univ'){const U=UNI[q.u];return U.intro+' On note A l’événement '+uEv(U,q.a)+' et B l’événement '+uEv(U,q.b)+'. Calcule '+m(PQ('A','B'))+', la probabilité de B sachant que A est réalisé.';}
+    if(q.kind==='cond')return 'On donne '+m(PP('A')+' = '+fmtP(v.pa))+' et '+m(PP(cap('A','B'))+' = '+fmtP(v.pab))+'. Calcule '+m(PQ('A','B'))+'.';
+    if(q.kind==='inter')return 'On donne '+m(PP('A')+' = '+fmtP(v.pa))+' et '+m(PQ('A','B')+' = '+fmtP(v.c))+'. Calcule '+m(PP(cap('A','B')))+'.';
+    return 'On donne '+m(PP(cap('A','B'))+' = '+fmtP(v.pab))+' et '+m(PQ('A','B')+' = '+fmtP(v.c))+'. Calcule '+m(PP('A'))+'.';
+  },
+  explain(q){
+    const v=fVals(q);
+    if(q.kind==='univ'){
+      const U=UNI[q.u],c=ucnt(U,q.a,q.b);
+      return 'Parmi les '+c.nA+' cas où A est réalisé, '+c.nAB+(c.nAB>1?' réalisent':' réalise')+' aussi B.<br>'
+        +'Formule : '+PQ('A','B')+' = P(A ∩ B) / P(A) = ('+c.nAB+'/'+c.N+') / ('+c.nA+'/'+c.N+') = '+c.nAB+'/'+c.nA+' → <strong>'+fmtBoth(v.c)+'</strong>.';
+    }
+    if(q.kind==='cond')return PQ('A','B')+' = P(A ∩ B) / P(A) = '+fmtP(v.pab)+' / '+fmtP(v.pa)+' = <strong>'+fmtP(v.c)+'</strong>.';
+    if(q.kind==='inter')return 'La formule '+PQ('A','B')+' = P(A ∩ B) / P(A) donne P(A ∩ B) = P(A) × '+PQ('A','B')+'.<br>P(A ∩ B) = '+dot(v.pa,v.c)+' = <strong>'+fmtP(v.pab)+'</strong>.';
+    return 'On a P(A ∩ B) = P(A) × '+PQ('A','B')+', donc P(A) = P(A ∩ B) / '+PQ('A','B')+'.<br>P(A) = '+fmtP(v.pab)+' / '+fmtP(v.c)+' = <strong>'+fmtP(v.pa)+'</strong>.';
+  }
+});
+
+/* ---------- Arbres pondérés ---------- */
+function trRand(lv){
+  const step=lv===0?10:5;
+  const a=rnd(1,Math.floor(100/step)-1)*step;
+  return {a:a,b:rnd(1,Math.floor(100/step)-1)*step,c:rnd(1,Math.floor(100/step)-1)*step};
+}
+const TREE=numMode({
+  label:'Arbre pondéré',desc:'Compléter un arbre, calculer des intersections avec P(A ∩ B) = P(A) × '+PQ('A','B')+'.',target:{facile:40,moyen:60,difficile:90},
+  gen(L){
+    const kind=pick([['comp','inter1','inter1'],['comp','inter1','inter2','inter2'],['inter2','rev','rev']][L.lv]);
+    const r=trRand(L.lv===2?1:L.lv);
+    if(kind==='rev'){
+      const a=rnd(1,9)*10+(Math.random()<0.5?5:0)*(L.lv===2?1:0),b=rnd(1,9)*10,c=rnd(1,9)*10;
+      return {m:'tree',kind:kind,a:Math.min(a,95),b:b,c:c};
+    }
+    const o={m:'tree',kind:kind,a:r.a,b:r.b,c:r.c};
+    if(kind!=='comp')o.e=[rnd(0,1),rnd(0,1)];
+    return o;
+  },
+  vals(q){
+    const v=treeVals(q);
+    if(q.kind==='comp')return [v.pna,v.nb1,v.nb2];
+    if(q.kind==='rev')return [v.b1,v.nanb];
+    return [v[['ab','anb','nab','nanb'][2*q.e[0]+q.e[1]]]];
+  },
+  labels(q){
+    if(q.kind==='comp')return [PP(ov('A'))+' =',PQ('A',ov('B'))+' =',PQ(ov('A'),ov('B'))+' ='];
+    if(q.kind==='rev')return [PQ('A','B')+' =',PP(cap(ov('A'),ov('B')))+' ='];
+    return [PP(cap(E('A',q.e[0]),E('B',q.e[1])))+' ='];
+  },
+  prompt(q){
+    const v=treeVals(q);
+    if(q.kind==='comp')return 'Voici un arbre pondéré incomplet. '+treeFig(['A','B'],v,['pa','b1','b2'],[],'Arbre pondéré : P(A), P_A(B) et P_Ā(B) donnés, les autres branches à compléter')+'Complète l’arbre : calcule les trois probabilités marquées « ? ».';
+    if(q.kind==='inter1')return 'Voici un arbre pondéré. '+treeFig(['A','B'],v,['pa','pna','b1','nb1','b2','nb2'],[],'Arbre pondéré complet')+'Calcule '+m(PP(cap(E('A',q.e[0]),E('B',q.e[1]))))+'.';
+    if(q.kind==='inter2')return 'Voici un arbre pondéré incomplet. '+treeFig(['A','B'],v,['pa','b1','b2'],[],'Arbre pondéré : P(A), P_A(B) et P_Ā(B) donnés')+'Calcule '+m(PP(cap(E('A',q.e[0]),E('B',q.e[1]))))+'.';
+    return 'Voici un arbre pondéré incomplet (la valeur écrite à droite est '+m(PP(cap('A','B')))+'). '+treeFig(['A','B'],v,['pa','nb2'],['ab'],'Arbre pondéré : P(A), P(A ∩ B) et P_Ā(B̄) donnés')+'Calcule '+m(PQ('A','B'))+' et '+m(PP(cap(ov('A'),ov('B'))))+'.';
+  },
+  explain(q){
+    const v=treeVals(q),all=['pa','pna','b1','nb1','b2','nb2'],full=treeFig(['A','B'],v,all,['ab','anb','nab','nanb'],'Arbre complété avec les probabilités des intersections');
+    if(q.kind==='comp'){
+      return 'La somme des probabilités des branches issues d’un même nœud vaut 1.<br>'
+        +PP(ov('A'))+' = 1 − P(A) = 1 − '+fmtP(v.pa)+' = <strong>'+fmtP(v.pna)+'</strong> ; '
+        +PQ('A',ov('B'))+' = 1 − '+PQ('A','B')+' = 1 − '+fmtP(v.b1)+' = <strong>'+fmtP(v.nb1)+'</strong> ; '
+        +PQ(ov('A'),ov('B'))+' = 1 − '+PQ(ov('A'),'B')+' = 1 − '+fmtP(v.b2)+' = <strong>'+fmtP(v.nb2)+'</strong>.'+full;
+    }
+    if(q.kind==='rev'){
+      return 'Sur la branche A, P(A ∩ B) = P(A) × '+PQ('A','B')+', donc '+PQ('A','B')+' = P(A ∩ B) / P(A) = '+fmtP(v.ab)+' / '+fmtP(v.pa)+' = <strong>'+fmtP(v.b1)+'</strong>.<br>'
+        +'P('+ov('A')+') = 1 − '+fmtP(v.pa)+' = '+fmtP(v.pna)+' puis P('+ov('A')+' ∩ '+ov('B')+') = P('+ov('A')+') × '+PQ(ov('A'),ov('B'))+' = '+dot(v.pna,v.nb2)+' = <strong>'+fmtP(v.nanb)+'</strong>.'+full;
+    }
+    const i=2*q.e[0]+q.e[1],k=['ab','anb','nab','nanb'][i];
+    const X=q.e[0]?'pna':'pa',Y=[['b1','nb1'],['b2','nb2']][q.e[0]][q.e[1]];
+    let t='';
+    if(q.kind==='inter2'&&(q.e[0]||q.e[1])){
+      if(q.e[0])t+='P('+ov('A')+') = 1 − P(A) = '+fmtP(v.pna)+'. ';
+      if(q.e[1])t+=PQ(E('A',q.e[0]),ov('B'))+' = 1 − '+PQ(E('A',q.e[0]),'B')+' = '+fmtP(v[Y])+'.';
+      t+='<br>';
+    }
+    return t+'On multiplie les probabilités le long du chemin : P('+cap(E('A',q.e[0]),E('B',q.e[1]))+') = P('+E('A',q.e[0])+') × '+PQ(E('A',q.e[0]),E('B',q.e[1]))+' = '+dot(v[X],v[Y])+' = <strong>'+fmtP(v[k])+'</strong>.'+full;
+  }
+});
+
+/* ---------- Probabilités totales ---------- */
+const TOTAL=numMode({
+  label:'Probabilités totales',desc:'Calculer P(T) à partir d’un énoncé : P(T) = P(M ∩ T) + P('+ov('M')+' ∩ T).',target:{facile:50,moyen:70,difficile:90},
+  gen(L){const o=pGen(L.lv,false);o.m='total';return o;},
+  vals(q){const v=pVals(q);return [q.ask==='E'?v.pE:v.pnE];},
+  labels(q){const C=PCTX[q.ctx];return [PP(q.ask==='E'?C.e:ov(C.e))+' ='];},
+  prompt(q){const C=PCTX[q.ctx];return pIntro(q)+' Calcule '+(q.ask==='E'?C.qE:C.qnE)+'.';},
+  explain(q){
+    const C=PCTX[q.ctx],v=pVals(q),neg=q.ask==='nE';
+    const X=neg?ov(C.e):C.e,a=neg?v.cnE:v.cE,b=neg?v.ncnE:v.ncE,r=neg?v.pnE:v.pE;
+    const s=neg?fcomp(v.s):v.s,y=neg?fcomp(v.y):v.y;
+    return pExplainTree(q)
+      +'Formule des probabilités totales : P('+X+') = P('+cap(C.c,X)+') + P('+cap(ov(C.c),X)+').<br>'
+      +'P('+X+') = '+dot(v.p,s)+' + '+dot(v.np,y)+' = '+fmtP(a)+' + '+fmtP(b)+' = <strong>'+fmtP(r)+'</strong>.'
+      +pTree(q,['pa','pna','b1','nb1','b2','nb2'],['ab','anb','nab','nanb']);
+  }
+});
+
+/* ---------- Probabilité d'une cause ---------- */
+const BAYES=numMode({
+  label:'Probabilité d’une cause',desc:'Inverser le conditionnement : '+PQ('T','M')+' = P(M ∩ T) / P(T), avec les probabilités totales.',target:{facile:60,moyen:90,difficile:120},
+  gen(L){const o=pGen(L.lv,true);o.m='bayes';return o;},
+  vals(q){const v=pVals(q);return [q.ask==='pos'?fdiv(v.cE,v.pE):fdiv(v.ncnE,v.pnE)];},
+  labels(q){const C=PCTX[q.ctx];return [q.ask==='pos'?PQ(C.e,C.c)+' =':PQ(ov(C.e),ov(C.c))+' ='];},
+  prompt(q){const C=PCTX[q.ctx];return pIntro(q)+' '+(q.ask==='pos'?C.bpos:C.bneg);},
+  explain(q){
+    const C=PCTX[q.ctx],v=pVals(q),pos=q.ask==='pos';
+    const E1=pos?C.e:ov(C.e),C1=pos?C.c:ov(C.c);
+    const num=pos?v.cE:v.ncnE,den=pos?v.pE:v.pnE,res=fdiv(num,den);
+    const p1=pos?v.p:v.np,s1=pos?v.s:fcomp(v.y),p2=pos?v.np:v.p,y1=pos?v.y:fcomp(v.s);
+    return pExplainTree(q)
+      +'On cherche '+PQ(E1,C1)+' = P('+cap(C1,E1)+') / P('+E1+').<br>'
+      +'Numérateur : P('+cap(C1,E1)+') = '+dot(p1,s1)+' = '+fmtP(num)+'.<br>'
+      +'Dénominateur (probabilités totales) : P('+E1+') = '+dot(p1,s1)+' + '+dot(p2,y1)+' = '+fmtP(den)+'.<br>'
+      +PQ(E1,C1)+' = '+fmtP(num)+' / '+fmtP(den)+' = <strong>'+fmtBoth(res)+'</strong>.'
+      +pTree(q,['pa','pna','b1','nb1','b2','nb2'],['ab','anb','nab','nanb']);
+  }
+});
+
+/* ---------- Indépendance : reconnaître ---------- */
+const IND_CH=['Oui, A et B sont indépendants','Non, A et B ne sont pas indépendants'];
+function indOf(q){
+  if(q.kind==='nums')return q.pa*q.pb===q.pab*100;
+  if(q.kind==='cond')return q.pb===q.pc;
+  if(q.kind==='incomp')return false;
+  if(q.kind==='table'){const c=q.c,N=tN(c);return c[0][0]*N===tcount(c,[[0,0]])*tcount(c,[[1,0]]);}
+  const c=ucnt(UNI[q.u],q.a,q.b);return c.nAB*c.N===c.nA*c.nB;
+}
+function indGen(L,forced){
+  const ind=forced===undefined?Math.random()<0.5:forced;
+  const kind=pick([['nums','nums','cond'],['nums','cond','univ','univ'],['univ','univ','table','cond','incomp']][L.lv]);
+  if(kind==='nums'){
+    const pa=rnd(1,9)*10,pb=rnd(1,9)*10,pr=pa*pb/100;
+    if(ind)return {m:'indep',kind:kind,pa:pa,pb:pb,pab:pr};
+    const lo=Math.max(0,pa+pb-100)+1,hi=Math.min(pa,pb),opts=[];
+    for(let x=lo;x<=hi;x++)if(x!==pr&&Math.abs(x-pr)<=(L.lv===0?15:6))opts.push(x);
+    return opts.length?{m:'indep',kind:kind,pa:pa,pb:pb,pab:pick(opts)}:indGen(L,ind);
+  }
+  if(kind==='cond'){
+    const pb=rnd(2,16)*5,pa=rnd(2,16)*5;
+    if(ind)return {m:'indep',kind:kind,pa:pa,pb:pb,pc:pb};
+    let v=pb+pick([5,10,15,-5,-10,-15]);
+    if(v<5||v>95)v=pb+(pb>50?-10:10);
+    return {m:'indep',kind:kind,pa:pa,pb:pb,pc:v};
+  }
+  if(kind==='incomp'){
+    if(ind)return indGen(L,ind);
+    return {m:'indep',kind:kind,pa:rnd(1,8)*10,pb:rnd(1,8)*10};
+  }
+  if(kind==='table'){
+    const r=[rnd(1,4),rnd(1,4)],s=[rnd(1,4),rnd(1,4)],k=rnd(1,3);
+    const c=[[r[0]*s[0]*k,r[0]*s[1]*k],[r[1]*s[0]*k,r[1]*s[1]*k]];
+    if(!ind){const d=rnd(1,2);c[0][0]+=d;c[0][1]-=d;}
+    const q={m:'indep',kind:kind,ctx:rnd(0,TCTX.length-1),c:c};
+    return indOf(q)===ind&&c[0][1]>=1?q:indGen(L,ind);
+  }
+  const pr=uPair(L.lv===1?[0,1,2]:[0,1,2,3,4],function(c){return c.nA>0&&c.nB>0&&(c.nAB*c.N===c.nA*c.nB)===ind&&(L.lv===2||c.nAB>0);});
+  return pr?{m:'indep',kind:'univ',u:pr.u,a:pr.a,b:pr.b}:indGen(L,ind);
+}
+const INDEP={
+  label:'Indépendance : reconnaître',desc:'A et B sont-ils indépendants ? On compare P(A ∩ B) et P(A) × P(B).',target:{facile:30,moyen:40,difficile:60},
+  gen:function(L){return indGen(L);},
+  prompt(q){
+    if(q.kind==='nums')return 'On donne '+m(PP('A')+' = '+fmtP(pc(q.pa)))+', '+m(PP('B')+' = '+fmtP(pc(q.pb)))+' et '+m(PP(cap('A','B'))+' = '+fmtP(pc(q.pab)))+'. Les événements A et B sont-ils indépendants ?';
+    if(q.kind==='cond')return 'On donne '+m(PP('A')+' = '+fmtP(pc(q.pa)))+', '+m(PP('B')+' = '+fmtP(pc(q.pb)))+' et '+m(PQ('A','B')+' = '+fmtP(pc(q.pc)))+'. Les événements A et B sont-ils indépendants ?';
+    if(q.kind==='incomp')return 'A et B sont deux événements incompatibles (P(A ∩ B) = 0) avec '+m(PP('A')+' = '+fmtP(pc(q.pa)))+' et '+m(PP('B')+' = '+fmtP(pc(q.pb)))+'. Sont-ils indépendants ?';
+    if(q.kind==='table'){const C=TCTX[q.ctx];return C.intro.replace('{N}',tN(q.c))+' '+C.who+' On note A l’événement « '+C.A+' » et B l’événement « '+C.B+' ».'+tableHTML({ctx:q.ctx,c:q.c,tot:false})+'Les événements A et B sont-ils indépendants ?';}
+    const U=UNI[q.u];return U.intro+' On note A l’événement '+uEv(U,q.a)+' et B l’événement '+uEv(U,q.b)+'. Les événements A et B sont-ils indépendants ?';
+  },
+  choices:function(){return IND_CH;},
+  solve:function(q){return {choice:indOf(q)?0:1};},
+  check:function(q,ans){return ans.choice===(indOf(q)?0:1);},
+  answer:function(q){return IND_CH[indOf(q)?0:1];},
+  explain(q){
+    const ind=indOf(q),v=function(s){return '<strong>'+s+'</strong>';};
+    const verdict=ind?'On a P(A ∩ B) = P(A) × P(B) : '+v('A et B sont indépendants')+'.':'On a P(A ∩ B) ≠ P(A) × P(B) : '+v('A et B ne sont pas indépendants')+'.';
+    if(q.kind==='nums'){const pa=pc(q.pa),pb=pc(q.pb);return 'P(A) × P(B) = '+dot(pa,pb)+' = '+fmtP(fmul(pa,pb))+', et P(A ∩ B) = '+fmtP(pc(q.pab))+'.<br>'+verdict;}
+    if(q.kind==='cond')return 'Indépendance ⇔ '+PQ('A','B')+' = P(B). Ici '+PQ('A','B')+' = '+fmtP(pc(q.pc))+' et P(B) = '+fmtP(pc(q.pb))+(ind?' : elles sont égales, donc <strong>A et B sont indépendants</strong>.':' : elles sont différentes, donc <strong>A et B ne sont pas indépendants</strong> (la réalisation de A change la probabilité de B).');
+    if(q.kind==='incomp')return 'P(A) × P(B) = '+dot(pc(q.pa),pc(q.pb))+' = '+fmtP(fmul(pc(q.pa),pc(q.pb)))+' ≠ 0 = P(A ∩ B).<br>'+verdict+'<br>Attention : incompatibles ne veut pas dire indépendants (si A est réalisé, B ne peut plus l’être).';
+    let n;
+    if(q.kind==='table'){const c=q.c,N=tN(c);n={N:N,nA:tcount(c,[[0,0]]),nB:tcount(c,[[1,0]]),nAB:c[0][0]};}
+    else n=ucnt(UNI[q.u],q.a,q.b);
+    const pA=F(n.nA,n.N),pB=F(n.nB,n.N),pAB=F(n.nAB,n.N);
+    return 'P(A) = '+n.nA+'/'+n.N+' = '+fmtP(pA)+', P(B) = '+n.nB+'/'+n.N+' = '+fmtP(pB)+', P(A ∩ B) = '+n.nAB+'/'+n.N+' = '+fmtP(pAB)+'.<br>'
+      +'P(A) × P(B) = '+dot(pA,pB)+' = '+fmtP(fmul(pA,pB))+'.<br>'+verdict;
+  }
+};
+
+/* ---------- Indépendance : calculer ---------- */
+const ICTX=[
+  {A:'l’individu a la maladie m',B:'l’individu a la maladie n',intro:'Dans une population, un individu est atteint de la maladie m avec la probabilité {a} et de la maladie n avec la probabilité {b}. On choisit un individu au hasard.'},
+  {A:'on tombe dans un bouchon sur l’autoroute A6',B:'on tombe dans un bouchon sur l’autoroute A7',intro:'Lors d’un week-end prolongé, la probabilité de tomber dans un bouchon est {a} sur l’autoroute A6 et {b} sur l’autoroute A7.'},
+  {A:'la machine 1 tombe en panne',B:'la machine 2 tombe en panne',intro:'Un jour donné, la machine 1 tombe en panne avec la probabilité {a} et la machine 2 avec la probabilité {b}.'},
+  {A:'le joueur réussit son premier lancer franc',B:'le joueur réussit son second lancer franc',intro:'Un joueur réussit son premier lancer franc avec la probabilité {a} et son second avec la probabilité {b}.'}
+];
+const ISMALL=[F(5,1000),F(1,100),F(2,100),F(4,100),F(5,100),F(12,100),F(15,100),F(35,100),F(42,100),F(63,100),F(8,10)];
+function icVals(q){
+  const a=q.a,b=q.b,na=fcomp(a),nb=fcomp(b);
+  return {a:a,b:b,ab:fmul(a,b),union:fsub(fadd(a,b),fmul(a,b)),nab:fmul(na,b),anb:fmul(a,nb),none:fmul(na,nb),one:fadd(fmul(na,b),fmul(a,nb))};
+}
+const CALCIND=numMode({
+  label:'Indépendance : calculer',desc:'A et B indépendants : P(A ∩ B), P(A ∪ B), P('+ov('A')+' ∩ B), « exactement un des deux ».',target:{facile:30,moyen:45,difficile:60},
+  gen(L){
+    const kind=pick([['inter','union'],['inter','union','mpas','none'],['union','mpas','none','findB','one']][L.lv]);
+    const ctx=rnd(0,ICTX.length-1);
+    let a,b;
+    if(L.lv<2){a=pc(rnd(1,9)*10);b=pc(rnd(1,9)*10);}
+    else{a=pick(ISMALL);do{b=pick(ISMALL);}while(b===a);}
+    const o={m:'calcind',kind:kind,ctx:ctx,a:a,b:b};
+    if(kind==='mpas')o.e=pick([[1,0],[0,1]]);
+    if(kind==='findB'){o.a=pc(rnd(1,9)*10);o.b=pc(rnd(1,9)*10);}
+    return o;
+  },
+  vals(q){
+    const v=icVals(q);
+    if(q.kind==='inter')return [v.ab];
+    if(q.kind==='union')return [v.union];
+    if(q.kind==='mpas')return [q.e[0]?v.nab:v.anb];
+    if(q.kind==='none')return [v.none];
+    if(q.kind==='findB')return [v.b];
+    return [v.one];
+  },
+  labels(q){
+    if(q.kind==='inter')return [PP(cap('A','B'))+' ='];
+    if(q.kind==='union')return [PP('A ∪ B')+' ='];
+    if(q.kind==='mpas')return [PP(cap(E('A',q.e[0]),E('B',q.e[1])))+' ='];
+    if(q.kind==='none')return [PP(cap(ov('A'),ov('B')))+' ='];
+    if(q.kind==='findB')return [PP('B')+' ='];
+    return ['Probabilité ='];
+  },
+  prompt(q){
+    const C=ICTX[q.ctx],v=icVals(q);
+    const head=C.intro.replace('{a}',fmtP(q.a)).replace('{b}',fmtP(q.b))+' On note A l’événement « '+C.A+' » et B l’événement « '+C.B+' ». On suppose que A et B sont indépendants. ';
+    if(q.kind==='inter')return head+'Calcule '+m(PP(cap('A','B')))+'.';
+    if(q.kind==='union')return head+'Calcule '+m(PP('A ∪ B'))+', la probabilité que l’un au moins des deux événements se réalise.';
+    if(q.kind==='mpas')return head+'Calcule '+m(PP(cap(E('A',q.e[0]),E('B',q.e[1]))))+', la probabilité que '+(q.e[0]?'B se réalise mais pas A':'A se réalise mais pas B')+'.';
+    if(q.kind==='none')return head+'Calcule la probabilité qu’aucun des deux événements ne se réalise, '+m(PP(cap(ov('A'),ov('B'))))+'.';
+    if(q.kind==='findB')return 'Les événements A et B sont indépendants. On donne '+m(PP('A')+' = '+fmtP(v.a))+' et '+m(PP(cap('A','B'))+' = '+fmtP(v.ab))+'. Calcule '+m(PP('B'))+'.';
+    return head+'Calcule la probabilité qu’exactement un des deux événements se réalise.';
+  },
+  explain(q){
+    const v=icVals(q),a=q.a,b=q.b;
+    if(q.kind==='inter')return 'A et B indépendants : P(A ∩ B) = P(A) × P(B) = '+dot(a,b)+' = <strong>'+fmtP(v.ab)+'</strong>.';
+    if(q.kind==='union')return 'P(A ∪ B) = P(A) + P(B) − P(A ∩ B), et P(A ∩ B) = P(A) × P(B) car A et B sont indépendants.<br>P(A ∪ B) = '+fmtP(a)+' + '+fmtP(b)+' − '+dot(a,b)+' = <strong>'+fmtP(v.union)+'</strong>.<br>Contrôle : 1 − P('+ov('A')+') × P('+ov('B')+') = 1 − '+dot(fcomp(a),fcomp(b))+' = '+fmtP(v.union)+'.';
+    if(q.kind==='mpas'){
+      const r=q.e[0]?v.nab:v.anb;
+      return 'Si A et B sont indépendants, '+(q.e[0]?ov('A')+' et B':'A et '+ov('B'))+' le sont aussi.<br>'
+        +'P('+cap(E('A',q.e[0]),E('B',q.e[1]))+') = P('+E('A',q.e[0])+') × P('+E('B',q.e[1])+') = '+dot(q.e[0]?fcomp(a):a,q.e[1]?fcomp(b):b)+' = <strong>'+fmtP(r)+'</strong>.';
+    }
+    if(q.kind==='none')return 'Si A et B sont indépendants, '+ov('A')+' et '+ov('B')+' le sont aussi.<br>P('+cap(ov('A'),ov('B'))+') = P('+ov('A')+') × P('+ov('B')+') = '+dot(fcomp(a),fcomp(b))+' = <strong>'+fmtP(v.none)+'</strong>.';
+    if(q.kind==='findB')return 'A et B indépendants : P(A ∩ B) = P(A) × P(B), donc P(B) = P(A ∩ B) / P(A) = '+fmtP(v.ab)+' / '+fmtP(v.a)+' = <strong>'+fmtP(v.b)+'</strong>.';
+    return 'Exactement un des deux : (A et pas B) ou (B et pas A), deux cas incompatibles.<br>P = P(A) × P('+ov('B')+') + P('+ov('A')+') × P(B) = '+dot(a,fcomp(b))+' + '+dot(fcomp(a),b)+' = '+fmtP(v.anb)+' + '+fmtP(v.nab)+' = <strong>'+fmtP(v.one)+'</strong>.';
+  }
+});
+
+/* ---------- Deux épreuves successives indépendantes ---------- */
+const DICE_EV=[['un 6',F(1,6)],['un nombre pair',F(1,2)],['un multiple de 3',F(1,3)],['un nombre supérieur ou égal à 5',F(1,3)],['un nombre impair',F(1,2)],['un nombre inférieur ou égal à 2',F(1,3)]];
+const URN_EV={
+  BB:'deux boules blanches',RR:'deux boules rouges',BthenR:'une boule blanche puis une boule rouge (dans cet ordre)',
+  BR:'une boule blanche et une boule rouge (dans un ordre quelconque)',atB:'au moins une boule blanche',atR:'au moins une boule rouge'
+};
+function rpVal(q){
+  if(q.kind==='dc')return fmul(DICE_EV[q.d][1],F(1,2));
+  if(q.kind==='urn3'){
+    const n=q.b+q.r+q.v,same=sumF([q.b,q.r,q.v].map(function(x){return fmul(F(x,n),F(x,n));}));
+    return q.ev==='same'?same:fcomp(same);
+  }
+  const n=q.b+q.r,pb=F(q.b,n),pr=F(q.r,n);
+  switch(q.ev){
+    case 'BB':return fmul(pb,pb);
+    case 'RR':return fmul(pr,pr);
+    case 'BthenR':return fmul(pb,pr);
+    case 'BR':return fmul(F(2),fmul(pb,pr));
+    case 'atB':return fcomp(fmul(pr,pr));
+    default:return fcomp(fmul(pb,pb));
+  }
+}
+const REPET=numMode({
+  label:'Deux épreuves successives',desc:'Tirages avec remise, dé puis pièce : on multiplie, car les épreuves sont indépendantes.',target:{facile:40,moyen:60,difficile:80},
+  gen(L){
+    const kind=pick([['urn','urn','urn'],['urn','urn','urn','dc'],['urn','urn3','urn3','dc']][L.lv]);
+    if(kind==='dc')return {m:'repet',kind:kind,d:rnd(0,DICE_EV.length-1),side:pick(['pile','face'])};
+    if(kind==='urn3'){const n=pick([10,20]),b=rnd(2,n-4),r=rnd(1,n-b-2);return {m:'repet',kind:kind,b:b,r:r,v:n-b-r,ev:pick(['same','diff'])};}
+    const n=pick([[5,10],[4,5,8,10,20],[10,20,25]][L.lv]),b=rnd(1,n-1);
+    return {m:'repet',kind:kind,b:b,r:n-b,ev:pick([['BB','RR','BthenR'],['BB','RR','BthenR','BR','atB','atR'],['BR','atB','atR','BR']][L.lv])};
+  },
+  vals(q){return [rpVal(q)];},
+  labels(){return ['Probabilité ='];},
+  prompt(q){
+    if(q.kind==='dc')return 'On lance un dé équilibré à six faces, puis une pièce équilibrée. Calcule la probabilité d’obtenir '+DICE_EV[q.d][0]+' puis '+q.side+'.';
+    const base='Une urne contient '+bou(q.b,'blanche')+(q.kind==='urn3'?', ':' et ')+bou(q.r,'rouge')+(q.kind==='urn3'?' et '+bou(q.v,'verte'):'')+'. On tire une boule au hasard, on note sa couleur et on la remet dans l’urne ; puis on recommence. ';
+    if(q.kind==='urn3')return base+'Calcule la probabilité d’obtenir '+(q.ev==='same'?'deux boules de la même couleur':'deux boules de couleurs différentes')+'.';
+    return base+'Calcule la probabilité d’obtenir '+URN_EV[q.ev]+'.';
+  },
+  explain(q){
+    const v=rpVal(q),R='<strong>'+fmtP(v)+'</strong>.';
+    if(q.kind==='dc'){const d=DICE_EV[q.d][1];return 'Le dé et la pièce sont deux épreuves indépendantes : P = P('+DICE_EV[q.d][0]+') × P('+q.side+') = '+dot(d,F(1,2))+' = '+R;}
+    if(q.kind==='urn3'){
+      const n=q.b+q.r+q.v,t=[q.b,q.r,q.v].map(function(x){return F(x,n);}),sq=t.map(function(x){return fmul(x,x);});
+      return 'Tirages avec remise : les deux tirages sont identiques et indépendants.<br>P(blanche) = '+fmtP(t[0])+', P(rouge) = '+fmtP(t[1])+', P(verte) = '+fmtP(t[2])+'.<br>'
+        +'Deux boules de la même couleur : (B ; B), (R ; R) ou (V ; V) : '+sq.map(fmtP).join(' + ')+' = '+fmtP(sumF(sq))+'.'
+        +(q.ev==='same'?'<br>Donc P = '+R:'<br>« Couleurs différentes » est le contraire : P = 1 − '+fmtP(sumF(sq))+' = '+R);
+    }
+    const n=q.b+q.r,pb=F(q.b,n),pr=F(q.r,n);
+    const head='Tirages avec remise : les deux tirages sont identiques et indépendants, et au 2<sup>e</sup> niveau de l’arbre on retrouve les mêmes probabilités.<br>P(B) = '+q.b+'/'+n+' = '+fmtP(pb)+' et P(R) = '+q.r+'/'+n+' = '+fmtP(pr)+'.<br>';
+    if(q.ev==='BB')return head+'P(B ; B) = P(B) × P(B) = '+dot(pb,pb)+' = '+R;
+    if(q.ev==='RR')return head+'P(R ; R) = P(R) × P(R) = '+dot(pr,pr)+' = '+R;
+    if(q.ev==='BthenR')return head+'P(B ; R) = P(B) × P(R) = '+dot(pb,pr)+' = '+R;
+    if(q.ev==='BR')return head+'Deux issues : (B ; R) et (R ; B), de même probabilité '+dot(pb,pr)+' = '+fmtP(fmul(pb,pr))+'.<br>P = 2 × '+fmtP(fmul(pb,pr))+' = '+R;
+    if(q.ev==='atB')return head+'« Au moins une blanche » est le contraire de « aucune blanche » (R ; R) : P = 1 − P(R ; R) = 1 − '+dot(pr,pr)+' = 1 − '+fmtP(fmul(pr,pr))+' = '+R;
+    return head+'« Au moins une rouge » est le contraire de « aucune rouge » (B ; B) : P = 1 − P(B ; B) = 1 − '+dot(pb,pb)+' = 1 − '+fmtP(fmul(pb,pb))+' = '+R;
+  }
+});
+
+/* ---------- Épreuves de Bernoulli ---------- */
+const BCTX=[
+  function(q){return 'Un tireur atteint sa cible avec la probabilité '+fmtP(q.p)+' à chaque tir, les tirs étant indépendants. Il tire '+q.n+' fois. Un succès est « atteindre la cible ».';},
+  function(q){return 'Une pièce truquée tombe sur pile avec la probabilité '+fmtP(q.p)+'. On la lance '+q.n+' fois de suite. Un succès est « obtenir pile ».';},
+  function(q){return 'Une urne contient '+bou(q.nb,'blanche')+' et '+bou(q.nr,'rouge')+'. On tire une boule au hasard, on la remet, et on répète '+q.n+' fois. Un succès est « tirer une boule blanche ».';},
+  function(q){return 'Un QCM comporte '+q.n+' questions ; chacune propose 4 réponses dont une seule est correcte. Un élève répond au hasard. Un succès est « donner la bonne réponse ».';},
+  function(q){return 'On lance '+q.n+' fois de suite un dé équilibré à six faces. Un succès est « obtenir un 6 ».';}
+];
+function pathHTML(s){return s.split('').map(function(ch){return ch==='S'?'S':ov('S');}).join(' ');}
+function pathsWith(n,k){
+  const out=[];
+  for(let i=0;i<Math.pow(2,n);i++){let s='',c=0;for(let j=n-1;j>=0;j--){const b=(i>>j)&1;s+=b?'S':'E';c+=b;}if(c===k)out.push(s);}
+  return out;
+}
+function pathP(p,s){return s.split('').reduce(function(r,ch){return fmul(r,ch==='S'?p:fcomp(p));},[1,1]);}
+function bVal(q){
+  const p=q.p,np=fcomp(p);
+  if(q.kind==='path')return pathP(p,q.s);
+  if(q.kind==='paths')return F(binom(q.n,q.k));
+  if(q.kind==='prob')return fmul(F(binom(q.n,q.k)),fmul(fpow(p,q.k),fpow(np,q.n-q.k)));
+  if(q.kind==='none')return fpow(np,q.n);
+  if(q.kind==='atl1')return fcomp(fpow(np,q.n));
+  let s=[0,1];for(let k=q.k;k<=q.n;k++)s=fadd(s,fmul(F(binom(q.n,k)),fmul(fpow(p,k),fpow(np,q.n-k))));
+  return s;
+}
+const BERN=numMode({
+  label:'Épreuves de Bernoulli',desc:'Répéter n fois une épreuve à deux issues : chemins de l’arbre, exactement k succès, au moins un succès.',target:{facile:40,moyen:60,difficile:90},
+  gen(L){
+    const kind=pick([['path','paths','prob','prob'],['path','prob','none','atl1'],['prob','atl1','atl2','none']][L.lv]);
+    const ctx=pick([[0,1,2],[0,1,2,3],[0,1,2,3,4]][L.lv]);
+    const o={m:'bern',kind:kind,ctx:ctx};
+    if(ctx===3)o.p=F(1,4);else if(ctx===4)o.p=F(1,6);
+    else if(ctx===2){const n=pick([5,10]);o.nb=rnd(1,n-1);o.nr=n-o.nb;o.p=F(o.nb,n);}
+    else o.p=pick(L.lv===0?[F(6,10),F(1,2),F(4,10),F(3,10),F(7,10),F(8,10),F(2,10)]:[F(6,10),F(1,2),F(4,10),F(3,10),F(7,10),F(8,10),F(2,10),F(9,10),F(1,10)]);
+    o.n=L.lv===2&&(kind==='prob'||kind==='none'||kind==='atl1')&&Math.random()<0.5?4:3;
+    if(kind==='path'){const pa=pathsWith(3,rnd(1,2));o.n=3;o.s=pick(pa);}
+    if(kind==='paths'){o.n=3;o.k=rnd(1,2);}
+    if(kind==='prob')o.k=o.n===4?rnd(1,3):(L.lv===0?rnd(1,2):rnd(0,3));
+    if(kind==='atl2'){o.n=3;o.k=2;}
+    return o;
+  },
+  vals(q){return [bVal(q)];},
+  labels(q){return [q.kind==='paths'?'Nombre =':'Probabilité ='];},
+  prompt(q){
+    const intro=BCTX[q.ctx](q)+' ';
+    if(q.kind==='path')return intro+'Calcule la probabilité d’obtenir, dans cet ordre : '+q.s.split('').map(function(ch){return ch==='S'?'succès':'échec';}).join(', ')+'.';
+    if(q.kind==='paths')return intro+'Dans l’arbre pondéré des '+q.n+' répétitions, combien de chemins comportent exactement '+q.k+' succès ?';
+    if(q.kind==='prob')return intro+'Calcule la probabilité d’obtenir exactement '+q.k+' succès.';
+    if(q.kind==='none')return intro+'Calcule la probabilité de n’obtenir aucun succès.';
+    if(q.kind==='atl1')return intro+'Calcule la probabilité d’obtenir au moins un succès.';
+    return intro+'Calcule la probabilité d’obtenir au moins deux succès.';
+  },
+  explain(q){
+    const p=q.p,np=fcomp(p),v=bVal(q),R='<strong>'+fmtP(v)+'</strong>.';
+    const head='Les '+q.n+' répétitions sont identiques et indépendantes : p = P(succès) = '+fmtP(p)+', q = P(échec) = 1 − p = '+fmtP(np)+'.<br>';
+    if(q.kind==='path')return head+'Un chemin de l’arbre a pour probabilité le produit de ses branches : '+pathHTML(q.s)+' → '+q.s.split('').map(function(ch){return fmtP(ch==='S'?p:np);}).join(' × ')+' = '+R;
+    if(q.kind==='paths'){const pa=pathsWith(q.n,q.k);return 'On liste les chemins avec '+q.k+' succès parmi '+q.n+' épreuves : '+pa.map(pathHTML).join(' ; ')+'.<br>Il y en a <strong>'+pa.length+'</strong>.';}
+    if(q.kind==='prob'){
+      const pa=pathsWith(q.n,q.k),one=fmul(fpow(p,q.k),fpow(np,q.n-q.k));
+      return head+'Chemins avec exactement '+q.k+' succès : '+pa.map(pathHTML).join(' ; ')+' ('+pa.length+' chemins).<br>'
+        +'Chacun a pour probabilité p'+SUP_(q.k)+' × q'+SUP_(q.n-q.k)+' = '+pw(p,q.k)+' × '+pw(np,q.n-q.k)+' = '+fmtP(one)+'.<br>P = '+pa.length+' × '+fmtP(one)+' = '+R;
+    }
+    if(q.kind==='none')return head+'« Aucun succès » correspond à un seul chemin (échec à chaque fois) : P = q'+SUP_(q.n)+' = '+pw(np,q.n)+' = '+R;
+    if(q.kind==='atl1')return head+'« Au moins un succès » est le contraire de « aucun succès » : P = 1 − q'+SUP_(q.n)+' = 1 − '+fmtP(fpow(np,q.n))+' = '+R;
+    const p2=fmul(F(3),fmul(fpow(p,2),np)),p3=fpow(p,3);
+    return head+'Au moins deux succès sur 3 : exactement 2 succès (3 chemins) ou 3 succès (1 chemin).<br>P = 3 × p² × q + p³ = 3 × '+fmtP(fmul(fpow(p,2),np))+' + '+fmtP(p3)+' = '+fmtP(p2)+' + '+fmtP(p3)+' = '+R;
+  }
+});
+
+/* ---------- Questions de cours ---------- */
+const PAB=PQ('A','B'),PBA=PQ('B','A');
+const COURS=[
+  {lv:0,q:'Que représente '+m(PAB)+' ?',ok:'La probabilité que B se réalise sachant que A est réalisé',no:['La probabilité que A se réalise sachant que B est réalisé','La probabilité que A et B se réalisent tous les deux','La probabilité de B multipliée par celle de A'],
+   ex:'La probabilité conditionnelle de B sachant A se note '+PAB+' : on suppose A réalisé et on calcule la probabilité de B dans ce cas.'},
+  {lv:0,q:'Pour P(A) ≠ 0, '+m(PAB)+' est égal à :',ok:'P(A ∩ B) / P(A)',no:['P(A ∩ B) / P(B)','P(A) × P(B)','P(A ∪ B) / P(A)'],
+   ex:PAB+' = P(A ∩ B) / P(A) : on divise par la probabilité de l’événement qui sert de condition.'},
+  {lv:0,q:'Pour P(A) ≠ 0, P(A ∩ B) est égal à :',ok:'P(A) × '+PAB,no:['P(A) + '+PAB,PAB+' / P(A)','P(B) × '+PAB],
+   ex:'On multiplie le long d’un chemin de l’arbre : P(A ∩ B) = P(A) × '+PAB+'.'},
+  {lv:0,q:'Dans un arbre pondéré, la somme des probabilités des branches issues d’un même nœud vaut :',ok:'1',no:['0','La probabilité du nœud','Cela dépend de l’arbre'],
+   ex:'Les branches issues d’un nœud correspondent à tous les cas possibles : leurs probabilités ont pour somme 1.'},
+  {lv:0,q:'Deux événements A et B sont indépendants lorsque :',ok:'P(A ∩ B) = P(A) × P(B)',no:['P(A ∩ B) = 0','P(A ∪ B) = P(A) + P(B)','P(A) = P(B)'],
+   ex:'Définition : A et B sont indépendants si P(A ∩ B) = P(A) × P(B).'},
+  {lv:0,q:'Une épreuve de Bernoulli est :',ok:'Une expérience aléatoire à deux issues : succès et échec',no:['Une expérience aléatoire à au moins trois issues','La répétition de n expériences identiques','Une expérience dont le succès a la probabilité 1/2'],
+   ex:'Une épreuve de Bernoulli n’a que deux issues, le succès (probabilité p) et l’échec (probabilité 1 − p). Rien n’impose p = 1/2.'},
+  {lv:1,q:'Pour P(A) ≠ 0, '+m(PQ('A',ov('B')))+' est égal à :',ok:'1 − '+PAB,no:['1 − P(B)',PQ(ov('A'),'B'),'1 − P(A)'],
+   ex:'Les branches issues de A ont pour somme 1 : '+PQ('A',ov('B'))+' = 1 − '+PAB+'.'},
+  {lv:1,q:'Les événements A et '+ov('A')+' forment une partition. La formule des probabilités totales donne P(B) =',ok:'P(A ∩ B) + P('+ov('A')+' ∩ B)',no:['P(A) + P('+ov('A')+')','P(A ∩ B) × P('+ov('A')+' ∩ B)','P(A ∪ B) + P('+ov('A')+' ∪ B)'],
+   ex:'B se réalise soit avec A, soit avec '+ov('A')+' : P(B) = P(A ∩ B) + P('+ov('A')+' ∩ B) = P(A) × '+PAB+' + P('+ov('A')+') × '+PQ(ov('A'),'B')+'.'},
+  {lv:1,q:'A et B sont indépendants avec P(A) ≠ 0. Alors :',ok:PAB+' = P(B)',no:[PAB+' = P(A)',PAB+' = 0',PAB+' = 1 − P(B)'],
+   ex:'Si A et B sont indépendants, savoir que A est réalisé ne change pas la probabilité de B : '+PAB+' = P(B).'},
+  {lv:1,q:'A et B sont indépendants. Que peut-on dire de '+ov('A')+' et B ?',ok:'Ils sont aussi indépendants',no:['Ils sont incompatibles','Ils ne sont pas indépendants','Leurs probabilités ont pour somme 1'],
+   ex:'Propriété : si A et B sont indépendants, alors '+ov('A')+' et B le sont aussi (de même A et '+ov('B')+', '+ov('A')+' et '+ov('B')+').'},
+  {lv:1,q:'Pour A et B indépendants, P(A ∪ B) est égal à :',ok:'P(A) + P(B) − P(A) × P(B)',no:['P(A) + P(B)','P(A) × P(B)','P(A) + P(B) + P(A) × P(B)'],
+   ex:'P(A ∪ B) = P(A) + P(B) − P(A ∩ B), et P(A ∩ B) = P(A) × P(B) par indépendance.'},
+  {lv:1,q:'Dans un tableau d’effectifs, '+m(PAB)+' se calcule :',ok:'En divisant l’effectif de A ∩ B par l’effectif de A',no:['En divisant l’effectif de A ∩ B par l’effectif total','En divisant l’effectif de A par l’effectif de A ∩ B','En divisant l’effectif de B par l’effectif total'],
+   ex:'On se restreint à la ligne (ou colonne) de A : '+PAB+' = effectif(A ∩ B) / effectif(A).'},
+  {lv:2,q:m(PAB)+' et '+m(PBA)+' sont :',ok:'En général différentes',no:['Toujours égales','De somme égale à 1','Égales seulement si A et B sont incompatibles'],
+   ex:PAB+' = P(A ∩ B) / P(A) et '+PBA+' = P(A ∩ B) / P(B) : elles ont le même numérateur mais pas le même dénominateur. Exemple classique : P(positif | malade) ≠ P(malade | positif).'},
+  {lv:2,q:'A et B sont incompatibles, avec P(A) > 0 et P(B) > 0. Sont-ils indépendants ?',ok:'Non : P(A ∩ B) = 0 alors que P(A) × P(B) ≠ 0',no:['Oui : ils n’ont aucun point commun','Oui : P(A ∪ B) = P(A) + P(B)','On ne peut pas savoir'],
+   ex:'Si A et B sont incompatibles, A réalisé empêche B : ils sont très dépendants. Incompatible ≠ indépendant.'},
+  {lv:2,q:'On répète deux fois, de façon indépendante, le tirage avec remise d’une boule. Au deuxième niveau de l’arbre, les probabilités sont :',ok:'Les mêmes qu’au premier niveau : ce ne sont pas des probabilités conditionnelles',no:['Des probabilités conditionnelles qui dépendent du premier tirage','Toujours égales à 1/2','Égales à 1 moins celles du premier niveau'],
+   ex:'Avec remise, la composition de l’urne ne change pas : les deux tirages sont indépendants, donc P(2e = B | 1er = B) = P(2e = B).'},
+  {lv:2,q:'On répète 3 fois une épreuve de Bernoulli de probabilité de succès p (q = 1 − p). La probabilité d’obtenir exactement 2 succès est :',ok:'3 × p² × q',no:['p² × q','2 × p² × q','p² × q²'],
+   ex:'Trois chemins comportent 2 succès ('+['SSE','SES','ESS'].map(pathHTML).join(' ; ')+'), chacun de probabilité p² × q : au total 3p²q.'}
+];
+const COURS_KEY=[];COURS.forEach(function(c,i){COURS_KEY.push(i);});
+const COURSM={
+  label:'Questions de cours',desc:'Définitions et formules : conditionnelle, probabilités totales, indépendance, Bernoulli.',target:{facile:15,moyen:20,difficile:25},
+  gen(L){
+    const idx=COURS_KEY.filter(function(i){return COURS[i].lv<=L.lv;});
+    const i=pick(idx),c=mkChoices(COURS[i].ok,COURS[i].no);
+    return {m:'cours',i:i,opts:c.opts,correct:c.correct};
+  },
+  prompt:function(q){return COURS[q.i].q;},
+  choices:function(q){return q.opts;},
+  solve:function(q){return {choice:q.correct};},
+  check:function(q,ans){return ans.choice===q.correct;},
+  answer:function(q){return q.opts[q.correct];},
+  explain:function(q){return COURS[q.i].ex;}
+};
+
+const MODE_KEYS=['table','formula','tree','total','bayes','indep','calcind','repet','bern','cours'];
+const MODES={
+  table:numMode({
+    label:'Tableau d’effectifs',desc:'Lire P(A), P(A ∩ B) et '+PQ('A','B')+' dans un tableau croisé.',target:{facile:30,moyen:45,difficile:60},
+    gen(L){return {m:'table',ctx:rnd(0,TCTX.length-1),c:tableGen(L.lv),tot:L.lv<2,ask:tAsk(L.lv)};},
+    vals:function(q){return [tVal(q)];},
+    labels:function(q){return [tLabel(q)+' ='];},
+    prompt(q){const C=TCTX[q.ctx];return C.intro.replace('{N}',tN(q.c))+' '+C.who+' On note A l’événement « '+C.A+' » et B l’événement « '+C.B+' ».'+tableHTML(q)+'Calcule '+m(tLabel(q))+'.';},
+    explain:tExplain
+  }),
+  formula:FORMULA,
+  tree:TREE,
+  total:TOTAL,
+  bayes:BAYES,
+  indep:INDEP,
+  calcind:CALCIND,
+  repet:REPET,
+  bern:BERN,
+  cours:COURSM
+};
+function targetFor(q){return MODES[q.m].target[q.level||'moyen'];}
+/* ==LOGIC-END== */
+
+/* ------------------------------------------------------------------ */
+/* Interface                                                           */
+/* ------------------------------------------------------------------ */
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmtTime(sec){sec=Math.round(sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+
+const store=(function(){
+  let ok=true;const mem={};
+  try{localStorage.setItem('__t','1');localStorage.removeItem('__t');}catch(e){ok=false;}
+  return {
+    ok:ok,
+    get(k,d){try{const v=ok?localStorage.getItem('pc1:'+k):mem[k];return v==null?d:JSON.parse(v);}catch(e){return d;}},
+    set(k,v){const s=JSON.stringify(v);try{if(ok)localStorage.setItem('pc1:'+k,s);else mem[k]=s;}catch(e){mem[k]=s;}}
+  };
+})();
+
+const S={kind:'normal',timed:true,mode:'mixte',level:'moyen',n:10,qs:[],i:0,results:[],active:0,qStart:0,state:'idle',timer:null,autoNext:null,lastInput:null};
+
+function show(id){
+  ['home','quiz','results','progress'].forEach(function(s){$(s).hidden=(s!==id);});
+  window.scrollTo(0,0);
+  if(id!=='quiz'){const h=$(id).querySelector('h1,h2');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}}
+}
+function checked(name){const e=document.querySelector('input[name="'+name+'"]:checked');return e?e.value:null;}
+function setChecked(name,val){const e=document.querySelector('input[name="'+name+'"][value="'+val+'"]');if(e)e.checked=true;}
+
+/* ---------- Accueil ---------- */
+function buildHome(){
+  const items=MODE_KEYS.map(function(k){return {k:k,label:MODES[k].label,desc:MODES[k].desc,t:true};});
+  items.push({k:'mixte',label:'Mixte',desc:'Un peu de tout, dans le désordre : le plus proche d’un contrôle.',t:null});
+  $('modeGrid').innerHTML=items.map(function(it){
+    return '<label class="mode"><input type="radio" name="mode" value="'+it.k+'"><span class="mbody"><strong>'+it.label+'</strong><small>'+it.desc+'</small><em'+(it.t?' data-t="'+it.k+'">':'>')+(it.t?'':'Objectif selon la question')+'</em></span></label>';
+  }).join('');
+  const prefs=store.get('prefs',{});
+  const qp=new URLSearchParams(location.search);
+  const mode=qp.get('mode')||prefs.mode||'mixte';
+  const level=qp.get('level')||prefs.level||'moyen';
+  const n=qp.get('n')||String(prefs.n||10);
+  setChecked('mode',(mode==='mixte'||MODES[mode])?mode:'mixte');
+  setChecked('level',LEVELS[level]?level:'moyen');
+  setChecked('len',['5','10','15'].indexOf(n)>=0?n:'10');
+  setChecked('timed',prefs.timed===false?'0':'1');
+  updateHint();updateBookBtn();
+  $('storeNote').hidden=store.ok;
+}
+function updateHint(){const l=checked('level');$('levelHint').textContent=LEVELS[l].desc+' Objectifs de temps '+(l==='facile'?'plus courts.':(l==='difficile'?'plus longs.':'standard.'));
+  document.querySelectorAll('#modeGrid em[data-t]').forEach(function(e){e.textContent='Objectif : '+MODES[e.dataset.t].target[l]+' s par question';});}
+function updateBookBtn(){const n=store.get('book',[]).length;$('bookBtn').textContent='Carnet d’erreurs ('+n+')';$('bookBtn').disabled=n===0;}
+
+function makeQuestions(mode,level,n){
+  const L=LEVELS[level],out=[],seen=new Set();
+  let pool=[];
+  for(let i=0;i<n;i++){
+    let m=mode;
+    if(mode==='mixte'){if(!pool.length)pool=shuffle(MODE_KEYS.slice());m=pool.pop();}
+    let q,tries=0;
+    do{q=MODES[m].gen(L);q.level=level;tries++;}while(seen.has(JSON.stringify(q))&&tries<30);
+    seen.add(JSON.stringify(q));out.push(q);
+  }
+  return out;
+}
+
+function begin(kind,qs,meta){
+  S.kind=kind;S.qs=qs;S.i=0;S.results=[];S.active=0;S.meta=meta||{};
+  S.timed=checked('timed')!=='0';$('timers').hidden=!S.timed;
+  clearInterval(S.timer);S.timer=setInterval(tick,200);
+  show('quiz');showQuestion();
+}
+function startNormal(){
+  S.mode=checked('mode');S.level=checked('level');S.n=parseInt(checked('len'),10);
+  S.timed=checked('timed')!=='0';
+  store.set('prefs',{mode:S.mode,level:S.level,n:S.n,timed:S.timed});
+  begin('normal',makeQuestions(S.mode,S.level,S.n),{mode:S.mode,level:S.level});
+}
+function startBook(){
+  const b=store.get('book',[]).slice().sort(function(x,y){return x.ts-y.ts;}).slice(0,10);
+  if(!b.length)return;
+  begin('book',b.map(function(e){return JSON.parse(JSON.stringify(e.q));}),{});
+}
+
+/* ---------- Question ---------- */
+function showQuestion(){
+  clearTimeout(S.autoNext);
+  const q=S.qs[S.i],M=MODES[q.m];
+  $('qNum').textContent='Question '+(S.i+1)+' / '+S.qs.length;
+  $('qMode').textContent=M.label;
+  $('pfill').style.width=(S.i/S.qs.length*100)+'%';
+  $('qPrompt').innerHTML=M.prompt(q);
+  $('formMsg').textContent='';$('feedback').innerHTML='';
+  const fl=M.fields?M.fields(q):null;
+  const box=$('qFields');box.innerHTML='';
+  if(fl){
+    fl.forEach(function(f,i){
+      const d=document.createElement('div');d.className='field';
+      d.innerHTML='<label for="f'+i+'">'+f.label+'</label><input id="f'+i+'" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="'+(i===fl.length-1?'done':'next')+'">';
+      box.appendChild(d);
+    });
+  }
+  const ch=M.choices?M.choices(q):null;
+  const cbox=$('qChoices');cbox.innerHTML='';
+  if(ch){
+    ch.forEach(function(t,i){
+      const b=document.createElement('button');b.type='button';b.className='choice';b.dataset.i=String(i);
+      b.innerHTML='<span style="opacity:.6;font-family:system-ui,sans-serif;font-size:.85rem;margin-right:8px">'+(i+1)+'</span>'+t;
+      cbox.appendChild(b);
+    });
+  }
+  $('submitBtn').hidden=!fl;$('submitBtn').disabled=false;
+  $('keys').hidden=!fl;
+  S.state='answering';S.qStart=performance.now();
+  tick();
+  const first=box.querySelector('input');if(first)first.focus();
+}
+
+function tick(){
+  if(S.state!=='answering')return;
+  const now=performance.now(),qt=(now-S.qStart)/1000;
+  $('tTotal').textContent=fmtTime(S.active+qt);
+  const t=$('tQ');t.textContent=Math.floor(qt)+' s';
+  t.classList.toggle('over',qt>targetFor(S.qs[S.i]));
+}
+function msg(t){$('formMsg').textContent=t;}
+
+function submitFields(ev){
+  if(ev)ev.preventDefault();
+  if(S.state!=='answering')return;
+  const q=S.qs[S.i],M=MODES[q.m];
+  if(!M.fields)return;
+  const vals=Array.prototype.map.call($('qFields').querySelectorAll('input'),function(i){return i.value.trim();});
+  const filled=vals.filter(function(v){return v!=='';});
+  if(!filled.length)return msg('Écris une réponse avant de valider.');
+  if(vals.some(function(v){return v!==''&&!parseNum(v);}))return msg('Format non reconnu : écris un décimal (0,28), une fraction (7/25) ou un pourcentage (28 %).');
+  if(M.needAll&&filled.length<vals.length)return msg('Remplis tous les champs.');
+  finish({vals:vals});
+}
+
+function describe(q,ans){
+  const M=MODES[q.m];
+  if(ans.choice!==undefined)return M.choices(q)[ans.choice];
+  const fl=M.fields(q);
+  return fl.map(function(f,i){return ans.vals[i]?f.label+' '+esc(ans.vals[i]):null;}).filter(Boolean).join(' ; ');
+}
+function updateBook(q,ok){
+  let b=store.get('book',[]);const k=JSON.stringify(q);
+  const idx=b.findIndex(function(e){return JSON.stringify(e.q)===k;});
+  if(!ok){if(idx<0)b.unshift({q:q,ts:Date.now()});else b[idx].ts=Date.now();}
+  else if(S.kind!=='normal'&&idx>=0){b.splice(idx,1);}
+  store.set('book',b.slice(0,40));
+}
+
+function finish(ans){
+  if(S.state!=='answering')return;
+  S.state='feedback';
+  const q=S.qs[S.i],M=MODES[q.m];
+  const dt=(performance.now()-S.qStart)/1000;S.active+=dt;
+  const ok=!!M.check(q,ans);
+  S.results.push({q:q,ok:ok,given:describe(q,ans),dt:dt});
+  updateBook(q,ok);
+  Array.prototype.forEach.call($('qFields').querySelectorAll('input'),function(i){i.readOnly=true;});
+  $('submitBtn').disabled=true;
+  const btns=$('qChoices').querySelectorAll('button');
+  Array.prototype.forEach.call(btns,function(b,i){
+    b.disabled=true;
+    if(ans.choice!==undefined){
+      if(M.check(q,{choice:i}))b.classList.add('right');
+      else if(i===ans.choice)b.classList.add('wrong');
+    }
+  });
+  const last=S.i===S.qs.length-1;
+  const over=dt>targetFor(q)?' · plus long que l’objectif ('+targetFor(q)+' s)':'';
+  if(ok){
+    $('feedback').innerHTML='<div class="fb ok"><p><strong>✓ Correct</strong>'+(S.timed?' · '+dt.toFixed(1)+' s'+over:'')+'</p></div>';
+    S.autoNext=setTimeout(next,1500);
+  }else{
+    $('feedback').innerHTML='<div class="fb bad"><p><strong>✗ Pas tout à fait.</strong> Réponse attendue : <span class="math" style="font-size:1.1em">'+M.answer(q)+'</span></p>'
+      +'<div class="explain">'+M.explain(q)+'</div>'
+      +'<button type="button" class="btn primary" id="nextBtn">'+(last?'Voir le bilan':'Suivant →')+'</button></div>';
+    $('nextBtn').addEventListener('click',next);
+    $('nextBtn').focus();
+  }
+}
+function next(){
+  if(S.state!=='feedback')return;
+  clearTimeout(S.autoNext);
+  S.i++;
+  if(S.i>=S.qs.length)return endSession();
+  showQuestion();
+}
+
+/* ---------- Bilan ---------- */
+function endSession(){
+  clearInterval(S.timer);S.state='idle';
+  const n=S.results.length,score=S.results.filter(function(r){return r.ok;}).length;
+  const total=S.active,avg=total/n;
+  const avgTarget=S.qs.reduce(function(s,q){return s+targetFor(q);},0)/n;
+  const acc=Math.round(score/n*100);
+  if(S.kind==='normal'){
+    const h=store.get('hist',[]);
+    h.push({t:Date.now(),mode:S.meta.mode,level:S.meta.level,n:n,score:score,sec:Math.round(total),timed:S.timed});
+    store.set('hist',h.slice(-60));
+  }
+  const title=S.kind==='book'?'Bilan du carnet d’erreurs':(S.kind==='retry'?'Bilan des erreurs refaites':'Bilan de la série');
+  $('resTitle').textContent=title;
+  $('resStats').innerHTML=
+    '<div class="stat"><b>'+score+' / '+n+'</b><span>bonnes réponses</span></div>'+
+    '<div class="stat"><b>'+acc+' %</b><span>précision</span></div>'+
+    (S.timed?'<div class="stat"><b>'+fmtTime(total)+'</b><span>temps total</span></div>'+
+      '<div class="stat"><b>'+avg.toFixed(0)+' s</b><span>par question (objectif ≈ '+Math.round(avgTarget)+' s)</span></div>':'');
+  let m;
+  if(!S.timed)m=acc===100?'Tout est juste. Tu peux passer au niveau au-dessus, ou refaire la série avec le chrono.':(acc>=80?'Bonne précision. Reprends les erreurs ci-dessous avec la méthode.':'Commence par refaire les erreurs ci-dessous, en suivant la méthode pas à pas.');
+  else if(acc===100&&avg<=avgTarget)m='Série juste et dans les temps. Tu peux passer au niveau au-dessus.';
+  else if(acc===100)m='Tout est juste. Prochain objectif : descendre vers '+Math.round(avgTarget)+' s par question.';
+  else if(acc>=80)m='Bonne précision. Reprends les erreurs ci-dessous, puis vise le temps.';
+  else m='Commence par la précision : refais les erreurs avant de chronométrer plus serré.';
+  $('resMsg').textContent=m;
+  const errs=S.results.filter(function(r){return !r.ok;});
+  $('resErrors').innerHTML=errs.length?'<h3>À retravailler ('+errs.length+')</h3>'+errs.map(function(r){
+    const M=MODES[r.q.m];
+    return '<div class="card err"><div>'+M.prompt(r.q)+'</div>'
+      +'<p style="margin:6px 0 0">Ta réponse : '+r.given+'<br>Attendu : <span class="math" style="font-size:1.05em">'+M.answer(r.q)+'</span></p>'
+      +'<details><summary>Voir la méthode</summary><div class="explain">'+M.explain(r.q)+'</div></details></div>';
+  }).join(''):'';
+  const act=$('resActions');act.innerHTML='';
+  function btn(label,cls,fn){const b=document.createElement('button');b.type='button';b.className='btn '+cls;b.textContent=label;b.addEventListener('click',fn);act.appendChild(b);}
+  if(errs.length)btn('Refaire les erreurs','primary',function(){begin('retry',errs.map(function(r){return JSON.parse(JSON.stringify(r.q));}),{});});
+  if(S.kind==='normal')btn('Nouvelle série','',function(){begin('normal',makeQuestions(S.meta.mode,S.meta.level,S.qs.length),S.meta);});
+  btn('Copier le bilan','ghost',function(){
+    const label=S.kind==='normal'?(S.meta.mode==='mixte'?'Mixte':MODES[S.meta.mode].label)+' ('+LEVELS[S.meta.level].label.toLowerCase()+')':title;
+    const text='Probabilités · '+label+' : '+score+'/'+n+(S.timed?' · '+fmtTime(total)+' · '+avg.toFixed(0)+' s par question':' · sans chrono');
+    const done=function(){alert('Bilan copié.');};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){window.prompt('Copie ce texte :',text);});
+    else window.prompt('Copie ce texte :',text);
+  });
+  btn('Accueil','ghost',goHome);
+  show('results');
+  updateBookBtn();
+}
+
+/* ---------- Progression ---------- */
+function showProgress(){
+  const h=store.get('hist',[]),book=store.get('book',[]);
+  let html='';
+  if(!h.length){html+='<p class="lead">Pas encore de série enregistrée. Fais une première série pour voir ta progression ici.</p>';}
+  else{
+    const nQ=h.reduce(function(s,x){return s+x.n;},0),ok=h.reduce(function(s,x){return s+x.score;},0);
+    /* Les séries sans chrono ne comptent pas dans les temps moyens. */
+    const th=h.filter(function(x){return x.timed!==false;}),tQ=th.reduce(function(s,x){return s+x.n;},0),sec=th.reduce(function(s,x){return s+x.sec;},0);
+    const perQ=function(s,q){return q?(s/q).toFixed(0)+' s':'—';};
+    html+='<div class="stats">'
+      +'<div class="stat"><b>'+h.length+'</b><span>séries</span></div>'
+      +'<div class="stat"><b>'+nQ+'</b><span>questions</span></div>'
+      +'<div class="stat"><b>'+Math.round(ok/nQ*100)+' %</b><span>précision globale</span></div>'
+      +'<div class="stat"><b>'+perQ(sec,tQ)+'</b><span>par question</span></div></div>';
+    html+='<h3>Par type d’entraînement</h3><div class="tablewrap"><table><thead><tr><th>Type</th><th>Séries</th><th>Précision</th><th>Temps / question</th></tr></thead><tbody>';
+    const groups={};
+    h.forEach(function(x){const g=groups[x.mode]||(groups[x.mode]={n:0,q:0,ok:0,tq:0,sec:0});g.n++;g.q+=x.n;g.ok+=x.score;if(x.timed!==false){g.tq+=x.n;g.sec+=x.sec;}});
+    Object.keys(groups).forEach(function(k){
+      const g=groups[k];
+      html+='<tr><td>'+(k==='mixte'?'Mixte':(MODES[k]?MODES[k].label:esc(k)))+'</td><td>'+g.n+'</td><td>'+Math.round(g.ok/g.q*100)+' %</td><td>'+perQ(g.sec,g.tq)+'</td></tr>';
+    });
+    html+='</tbody></table></div>';
+    html+='<h3>Dernières séries</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Niveau</th><th>Score</th><th>Temps</th></tr></thead><tbody>';
+    h.slice(-10).reverse().forEach(function(x){
+      html+='<tr><td>'+new Date(x.t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+'</td><td>'+(x.mode==='mixte'?'Mixte':(MODES[x.mode]?MODES[x.mode].label:esc(x.mode)))+'</td><td>'+(LEVELS[x.level]?LEVELS[x.level].label:'')+'</td><td>'+x.score+'/'+x.n+'</td><td>'+(x.timed===false?'Sans chrono':fmtTime(x.sec))+'</td></tr>';
+    });
+    html+='</tbody></table></div>';
+  }
+  html+='<h3>Carnet d’erreurs</h3>';
+  if(!book.length)html+='<p class="lead">Le carnet est vide.</p>';
+  else{
+    const c={};book.forEach(function(e){c[e.q.m]=(c[e.q.m]||0)+1;});
+    html+='<p>'+book.length+' question'+(book.length>1?'s':'')+' à retravailler : '+Object.keys(c).map(function(k){return MODES[k].label.toLowerCase()+' ('+c[k]+')';}).join(', ')+'.</p>'
+      +'<div class="row"><button class="btn primary" id="progBook" type="button">Travailler le carnet</button></div>';
+  }
+  $('progBody').innerHTML=html;
+  const pb=$('progBook');if(pb)pb.addEventListener('click',startBook);
+  show('progress');
+}
+/* Confirmation en deux clics dans la page : confirm() est bloqué dans certains contextes (iframe, dialogues désactivés). */
+function confirmClick(btn,label,action){
+  if(btn.dataset.armed){disarm(btn);action();return;}
+  btn.dataset.armed='1';btn.dataset.label=btn.textContent;btn.textContent=label;btn.classList.add('confirm');
+  btn._t=setTimeout(function(){disarm(btn);},3000);
+}
+function disarm(btn){if(!btn.dataset.armed)return;clearTimeout(btn._t);btn.textContent=btn.dataset.label;delete btn.dataset.armed;btn.classList.remove('confirm');}
+function goHome(){disarm($('quitBtn'));clearInterval(S.timer);clearTimeout(S.autoNext);S.state='idle';updateBookBtn();show('home');}
+
+/* ---------- Événements ---------- */
+$('startBtn').addEventListener('click',startNormal);
+$('bookBtn').addEventListener('click',startBook);
+$('progBtn').addEventListener('click',showProgress);
+$('brandBtn').addEventListener('click',function(){if(!$('quiz').hidden&&S.state!=='idle')confirmClick($('quitBtn'),'Confirmer ?',goHome);else goHome();});
+/* Lien vers l'accueil des entraînements : en cours de série, un premier clic demande confirmation (3 s) avant de quitter la page. */
+(function(){
+  const a=$('homeLink'),lab=a.querySelector('span'),orig=lab.textContent;let t=null;
+  function disarm(){clearTimeout(t);a.classList.remove('armed');lab.textContent=orig;delete a.dataset.armed;}
+  a.addEventListener('click',function(e){
+    if($('quiz').hidden||S.state==='idle'||a.dataset.armed)return;
+    e.preventDefault();
+    a.dataset.armed='1';a.classList.add('armed');lab.textContent='Quitter la série ?';
+    t=setTimeout(disarm,3000);
+  });
+})();
+$('progHome').addEventListener('click',goHome);
+$('progReset').addEventListener('click',function(){confirmClick(this,'Confirmer l’effacement ?',function(){store.set('hist',[]);store.set('book',[]);showProgress();updateBookBtn();});});
+$('quitBtn').addEventListener('click',function(){confirmClick(this,'Confirmer ?',goHome);});
+$('levelSeg').addEventListener('change',updateHint);
+$('qForm').addEventListener('submit',submitFields);
+$('qChoices').addEventListener('click',function(e){const b=e.target.closest('button.choice');if(b&&S.state==='answering')finish({choice:parseInt(b.dataset.i,10)});});
+$('qFields').addEventListener('input',function(){$('formMsg').textContent='';});
+$('qFields').addEventListener('focusin',function(e){if(e.target.tagName==='INPUT')S.lastInput=e.target;});
+$('qFields').addEventListener('keydown',function(e){
+  if(e.key!=='Enter')return;
+  const inputs=Array.prototype.slice.call($('qFields').querySelectorAll('input')),i=inputs.indexOf(e.target);
+  if(i>=0&&i<inputs.length-1&&inputs[i+1].value===''){e.preventDefault();inputs[i+1].focus();}
+});
+$('keys').addEventListener('mousedown',function(e){e.preventDefault();});
+$('keys').addEventListener('click',function(e){
+  const b=e.target.closest('button');const inp=S.lastInput;
+  if(!b||!inp||inp.readOnly||!document.body.contains(inp))return;
+  const k=b.dataset.k,s=inp.selectionStart==null?inp.value.length:inp.selectionStart,t=inp.selectionEnd==null?s:inp.selectionEnd;
+  inp.value=inp.value.slice(0,s)+k+inp.value.slice(t);inp.focus();inp.setSelectionRange(s+k.length,s+k.length);
+});
+document.addEventListener('keydown',function(e){
+  if(S.state==='feedback'&&e.key==='Enter'&&!$('quiz').hidden){e.preventDefault();next();return;}
+  if(S.state==='answering'&&!$('quiz').hidden&&/^[1-4]$/.test(e.key)&&!$('qChoices').hidden&&$('qChoices').children.length&&!document.activeElement.matches('input')){
+    const b=$('qChoices').children[parseInt(e.key,10)-1];if(b)b.click();
+  }
+});
+
+buildHome();
+// ==EXPOSE==
+})();
+</script>
+</body>
+</html>

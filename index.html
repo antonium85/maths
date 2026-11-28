@@ -78,14 +78,14 @@ mark{background:none;color:var(--accent);font-weight:700}
 <header class="top"><div class="wrap">Maths<span>· entraînements</span></div></header>
 
 <main class="wrap">
-<noscript><p>Cette page a besoin de JavaScript pour afficher la liste. Les entraînements restent accessibles directement : <a href="equation-droite/training/index.html">équation de droite</a>, <a href="equation-cercle/training/index.html">équation de cercle</a>, <a href="second-degre/training/index.html">second degré</a>, <a href="suites/training/index.html">suites</a>, <a href="nsi-representation-donnees/training/index.html">NSI : représentation des données</a>.</p></noscript>
+<noscript><p>Cette page a besoin de JavaScript pour afficher la liste. Les entraînements restent accessibles directement : <a href="equation-droite/training/index.html">équation de droite</a>, <a href="equation-cercle/training/index.html">équation de cercle</a>, <a href="second-degre/training/index.html">second degré</a>, <a href="suites/training/index.html">suites</a>, <a href="probabilites-conditionnelles/training/index.html">probabilités conditionnelles</a>, <a href="nsi-representation-donnees/training/index.html">NSI : représentation des données</a>.</p></noscript>
 
 <h1 id="title">Que veux-tu travailler ?</h1>
 <p class="lead" id="count"></p>
 
 <div class="search">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-  <input id="q" type="search" placeholder="Chercher : discriminant, tangente, raison, binaire…" aria-label="Chercher un chapitre ou un type d'exercice" autocomplete="off" spellcheck="false">
+  <input id="q" type="search" placeholder="Chercher : discriminant, tangente, raison, arbre, binaire…" aria-label="Chercher un chapitre ou un type d'exercice" autocomplete="off" spellcheck="false">
   <kbd aria-hidden="true">/</kbd>
 </div>
 <div class="cats" id="cats" role="group" aria-label="Filtrer par thème"></div>
@@ -106,6 +106,10 @@ const TRAININGS=[
   {dir:'suites',title:'Suites numériques',sub:'Arithmétiques, géométriques, sommes',cat:'Analyse',ico:'uₙ',modes:[
     ['term','Calculer un terme'],['arith','Suite arithmétique'],['geo','Suite géométrique'],
     ['nature','Arithmétique ou géométrique ?'],['sum','Sommes de termes'],['var','Sens de variation'],['model','Modéliser une situation']]},
+  {dir:'probabilites-conditionnelles',title:'Probabilités conditionnelles',sub:'Tableaux, arbres pondérés, indépendance, Bernoulli',cat:'Probabilités',ico:'Pₐ',modes:[
+    ['table','Tableau d’effectifs'],['formula','Formule de la conditionnelle'],['tree','Arbre pondéré'],['total','Probabilités totales'],
+    ['bayes','Probabilité d’une cause'],['indep','Indépendance : reconnaître'],['calcind','Indépendance : calculer'],
+    ['repet','Deux épreuves successives'],['bern','Épreuves de Bernoulli'],['cours','Questions de cours']]},
   {dir:'equation-droite',title:'Équation de droite',sub:'y = mx + p, cartésienne, intersections',cat:'Géométrie',ico:'y=',modes:[
     ['read','Lire m et p'],['point','Point sur la droite'],['slope','Coefficient directeur'],['pm','Équation avec un point et m'],
     ['eq2pts','Droite passant par deux points'],['graph','Lecture graphique'],['para','Parallèles et perpendiculaires'],
@@ -120,7 +124,7 @@ const TRAININGS=[
     ['ieee','Flottants (IEEE-754)'],['ascii','Caractères : ASCII et Unicode'],['python','Python : bin, hex, int, ord, chr'],
     ['cours','Questions de cours']]}
 ];
-const CAT_ORDER=['Algèbre','Analyse','Géométrie','NSI'];
+const CAT_ORDER=['Algèbre','Analyse','Probabilités','Géométrie','NSI'];
 
 const $=function(id){return document.getElementById(id);};
 const esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};

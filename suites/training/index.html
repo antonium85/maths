@@ -28,6 +28,12 @@ header.top{background:var(--surface);border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
 .brand{font:inherit;font-weight:700;background:none;border:0;color:var(--text);cursor:pointer;padding:8px 0}
 .brand span{color:var(--accent)}
+.lhs{display:flex;align-items:center;gap:6px;min-width:0}
+a.home{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:40px;padding:0 12px 0 9px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);text-decoration:none;font-weight:600;font-size:.9rem}
+a.home:hover{border-color:var(--accent);color:var(--accent)}
+a.home svg{width:18px;height:18px;flex:none}
+a.home.armed{border-color:var(--warn);color:var(--warn)}
+@media(max-width:520px){a.home{padding:0 9px}a.home span{display:none}a.home.armed span{display:inline}}
 main{padding:20px 0 48px}
 h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0 .5rem}
 h2{font-size:1.15rem;margin:1.6rem 0 .6rem}
@@ -117,7 +123,10 @@ tr:last-child td{border-bottom:0}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <button class="brand" id="brandBtn" type="button">Suites <span>· entraînement</span></button>
+  <div class="lhs">
+    <a class="home" id="homeLink" href="../../index.html" aria-label="Retour à l’accueil des entraînements" title="Accueil des entraînements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg><span>Accueil</span></a>
+    <button class="brand" id="brandBtn" type="button">Suites <span>· entraînement</span></button>
+  </div>
   <button class="btn small" id="progBtn" type="button">Ma progression</button>
 </div></header>
 
@@ -956,6 +965,17 @@ $('startBtn').addEventListener('click',startNormal);
 $('bookBtn').addEventListener('click',startBook);
 $('progBtn').addEventListener('click',showProgress);
 $('brandBtn').addEventListener('click',function(){if(!$('quiz').hidden&&S.state!=='idle')confirmClick($('quitBtn'),'Confirmer ?',goHome);else goHome();});
+/* Lien vers l'accueil des entraînements : en cours de série, un premier clic demande confirmation (3 s) avant de quitter la page. */
+(function(){
+  const a=$('homeLink'),lab=a.querySelector('span'),orig=lab.textContent;let t=null;
+  function disarm(){clearTimeout(t);a.classList.remove('armed');lab.textContent=orig;delete a.dataset.armed;}
+  a.addEventListener('click',function(e){
+    if($('quiz').hidden||S.state==='idle'||a.dataset.armed)return;
+    e.preventDefault();
+    a.dataset.armed='1';a.classList.add('armed');lab.textContent='Quitter la série ?';
+    t=setTimeout(disarm,3000);
+  });
+})();
 $('progHome').addEventListener('click',goHome);
 $('progReset').addEventListener('click',function(){confirmClick(this,'Confirmer l’effacement ?',function(){store.set('hist',[]);store.set('book',[]);showProgress();updateBookBtn();});});
 $('quitBtn').addEventListener('click',function(){confirmClick(this,'Confirmer ?',goHome);});
