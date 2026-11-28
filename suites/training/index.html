@@ -116,6 +116,18 @@ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-
 th{color:var(--muted);font-weight:600;font-size:.85rem}
 tr:last-child td{border-bottom:0}
 .tablewrap{overflow-x:auto}
+.sqg{display:block;width:100%;max-width:340px;height:auto;margin:10px auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.err .sqg{max-width:260px;margin-left:0}
+.sqg text{fill:var(--text);font:11px system-ui,sans-serif}
+.sqg .sqa{stroke:var(--muted);stroke-width:1.4}
+.sqg .sqb{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1}
+.sqg .sqb.hl{fill:var(--accent)}
+.sqg text.sqt{font-size:10px;fill:var(--muted)}
+.sqg text.sqt.hl{fill:var(--accent);font-weight:700}
+.sqg text.sqn{fill:var(--muted)}
+.sqg .sqh{stroke:var(--warn);stroke-width:1.6;stroke-dasharray:5 4}
+.qs{margin:.7rem 0 0;padding-left:1.3rem}
+.qs li{margin:.35rem 0}
 .explain p{margin:0 0 8px}
 .note{color:var(--muted);font-size:.85rem;margin-top:28px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -420,7 +432,147 @@ function explainVar(q){
     +'uₙ₊₁ − uₙ = '+lin([[q.P[1],'n'],[q.P[2],'']])+'. '+diffText(q.P);
 }
 
-const MODE_KEYS=['term','arith','geo','nature','sum','var','model'];
+/* ---------- Problème type bac : situation concrète, plusieurs questions ---------- */
+function termDec(d){return 10000%d===0;}
+function fx(f){f=F(f[0],f[1]);return f[1]===1?fmtInt(f[0]):(termDec(f[1])?fmtDec(f[0]/f[1]):fmtF(f));}
+function lvOf(L){return L.lv;}
+/* Diagramme en bâtons des premiers termes : termes demandés en couleur, droite horizontale (seuil ou limite) en pointillés. */
+function seqFig(vals,o){
+  const W=320,H=196,PL=12,PR=12,PT=28,PB=26,n=vals.length;
+  const mx=Math.max.apply(null,vals.concat(o.hline?[o.hline.y]:[])),mn=Math.min(0,Math.min.apply(null,vals));
+  const bw=(W-PL-PR)/n,Y=function(y){return PT+(mx-y)/((mx-mn)||1)*(H-PT-PB);};
+  let g='<line class="sqa" x1="'+PL+'" y1="'+Y(0).toFixed(1)+'" x2="'+(W-PR)+'" y2="'+Y(0).toFixed(1)+'"/>';
+  vals.forEach(function(v,i){
+    const x=PL+i*bw+bw*0.14,w=bw*0.72,y0=Y(0),y1=Y(v),on=o.hl.indexOf(i)>=0;
+    g+='<rect class="sqb'+(on?' hl':'')+'" x="'+x.toFixed(1)+'" y="'+Math.min(y0,y1).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.abs(y1-y0).toFixed(1)+'" rx="3"/>';
+    g+='<text class="sqt'+(on?' hl':'')+'" x="'+(x+w/2).toFixed(1)+'" y="'+(Math.min(y0,y1)-5).toFixed(1)+'" text-anchor="middle">'+fmtDec(Math.round(v*100)/100)+'</text>';
+    g+='<text class="sqn" x="'+(x+w/2).toFixed(1)+'" y="'+(H-9)+'" text-anchor="middle">'+i+'</text>';
+  });
+  if(o.hline)g+='<line class="sqh" x1="'+PL+'" y1="'+Y(o.hline.y).toFixed(1)+'" x2="'+(W-PR)+'" y2="'+Y(o.hline.y).toFixed(1)+'"/><text class="sqt" x="'+(PL+2)+'" y="'+(Y(o.hline.y)-5).toFixed(1)+'" text-anchor="start">'+o.hline.label+'</text>';
+  g+='<text class="sqn" x="'+(W-PR)+'" y="12" text-anchor="end">n →</text>';
+  return '<svg class="graph sqg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+o.alt+'">'+g+'</svg>';
+}
+
+function bacGen(L){
+  const v=lvOf(L),kind=pick([['place'],['place','arith'],['place','arith','rec','rec']][v]);
+  if(kind==='place'){
+    const t=pick([[10,20],[5,10,20],[10,20,50]][v]),C=pick([[500,1000,2000],[1000,2000,4000],[1000,2000,5000]][v]);
+    return {m:'bac',kind:kind,v:v,C:C,t:t};
+  }
+  if(kind==='arith'){
+    const A=rnd(8,16)*50,d=pick([10,15,20,25,30]);
+    return {m:'bac',kind:kind,v:Math.max(v,1),A:A,d:d,T:A+d*rnd(7,14)+rnd(1,d-1)};
+  }
+  const r=pick([80,90,50,60]),k0={80:0.2,90:0.1,50:0.5,60:0.4}[r];
+  const l=pick([50,100,150,200]),k=Math.round(l*k0);
+  let u0;do{u0=l+10*rnd(-4,4);}while(u0===l||u0<=0);
+  return {m:'bac',kind:kind,v:2,r:r,k:k,l:l,u0:u0};
+}
+/* ---- placement à intérêts composés ---- */
+function plQ(q){return F(100+q.t,100);}
+function plU(q,n){return fmul(F(q.C),fpow(plQ(q),n));}
+function plN(q,S){let n=0;while(plU(q,n)[0]*S[1]<=S[0]*plU(q,n)[1])n++;return n;}
+function plS(q){return q.v===1?F(3*q.C,2):F(2*q.C);}
+/* ---- loyer arithmétique ---- */
+function arU(q,n){return q.A+n*q.d;}
+function arN(q){let n=0;while(arU(q,n)<=q.T)n++;return n;}
+/* ---- récurrence u(n+1) = q u(n) + k ---- */
+function rcU(q,n){let x=F(q.u0);for(let i=0;i<n;i++)x=fadd(fmul(F(q.r,100),x),F(q.k));return x;}
+
+function bacVals(q){
+  if(q.kind==='place'){
+    if(q.v===0)return [plU(q,1),plQ(q),plU(q,2)];
+    if(q.v===1)return [plU(q,1),plQ(q),plU(q,3),F(plN(q,plS(q)))];
+    return [plQ(q),plU(q,4),fsub(plU(q,4),F(q.C)),F(plN(q,plS(q)))];
+  }
+  if(q.kind==='arith'){
+    let s=0;for(let i=0;i<10;i++)s+=arU(q,i);
+    if(q.v===1)return [F(arU(q,1)),F(arU(q,10)),F(s)];
+    return [F(q.d),F(q.A),F(arU(q,12)),F(arN(q))];
+  }
+  const l=F(q.l);
+  return [rcU(q,1),rcU(q,2),F(q.r,100),fsub(F(q.u0),l),rcU(q,3)];
+}
+function bacLabels(q){
+  if(q.kind==='place'){
+    if(q.v===0)return [u(1)+' =','q =',u(2)+' ='];
+    if(q.v===1)return [u(1)+' =','q =',u(3)+' =','n min ='];
+    return ['q =',u(4)+' =','Intérêts =','n min ='];
+  }
+  if(q.kind==='arith')return q.v===1?[u(1)+' =',u(10)+' =','S ='] :['r =',u(0)+' =',u(12)+' =','n min ='];
+  return [u(1)+' =',u(2)+' =','Raison de (vₙ) =','v₀ =',u(3)+' ='];
+}
+function bacPrompt(q){
+  const li=function(a){return '<ol class="qs">'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>';};
+  if(q.kind==='place'){
+    const S=fmtBig(Math.round(plS(q)[0]/plS(q)[1]));
+    const head='Un capital de '+fmtBig(q.C)+' € est placé à '+q.t+' % par an : chaque année, les intérêts sont ajoutés au capital. On note '+m('uₙ')+' le capital, en euros, après n années (donc '+m('u₀ = '+fmtBig(q.C))+').';
+    if(q.v===0)return head+li(['Calcule '+m(u(1))+'.','Justifie que '+m('(uₙ)')+' est géométrique et donne sa raison q.','Calcule '+m(u(2))+'.']);
+    if(q.v===1)return head+li(['Calcule '+m(u(1))+'.','Donne la raison q de la suite géométrique '+m('(uₙ)')+'.','Calcule '+m(u(3))+'.','Au bout de combien d’années le capital dépasse-t-il '+S+' € ? (plus petit entier n tel que '+m('uₙ &gt; '+S)+')']);
+    return head+li(['Donne la raison q de la suite géométrique '+m('(uₙ)')+'.','Calcule '+m(u(4))+'.','Quel est le montant total des intérêts gagnés au bout de 4 ans ?','Au bout de combien d’années le capital a-t-il doublé, c’est-à-dire dépassé '+S+' € ? (plus petit entier n tel que '+m('uₙ &gt; '+S)+')']);
+  }
+  if(q.kind==='arith'){
+    if(q.v===1)return 'Le loyer mensuel d’un appartement est de '+q.A+' € la première année (n = 0) et augmente de '+q.d+' € chaque année. On note '+m('uₙ')+' le loyer mensuel l’année n.'
+      +li(['Calcule '+m(u(1))+'.','Calcule '+m(u(10))+' (la suite est arithmétique).','Calcule la somme '+m('S = u₀ + u₁ + … + u₉')+' (10 termes).']);
+    return 'Le loyer mensuel d’un appartement augmente d’un même montant chaque année. Il est de '+arU(q,2)+' € l’année 2 et de '+arU(q,5)+' € l’année 5. On note '+m('uₙ')+' le loyer l’année n.'
+      +li(['Donne la raison r de la suite arithmétique '+m('(uₙ)')+'.','Calcule '+m(u(0))+'.','Calcule '+m(u(12))+'.','À partir de quelle année le loyer dépasse-t-il '+q.T+' € ? (plus petit entier n tel que '+m('uₙ &gt; '+q.T)+')']);
+  }
+  return 'Une association compte '+q.u0+' adhérents en 2026. Chaque année, '+q.r+' % des adhérents renouvellent leur adhésion et '+q.k+' nouveaux adhèrent. On note '+m('uₙ')+' le nombre d’adhérents en '+m('2026 + n')+' : '+m('u₀ = '+q.u0)+' et '+m('uₙ₊₁ = '+fmtDec(q.r/100)+' uₙ + '+q.k)+'. On pose '+m('vₙ = uₙ '+MINUS+' '+q.l)+'.'
+    +li(['Calcule '+m(u(1))+' et '+m(u(2))+'.','On admet que '+m('(vₙ)')+' est géométrique. Donne sa raison.','Calcule '+m('v₀')+'.','Déduis-en '+m(u(3))+' avec '+m('uₙ = '+q.l+' + v₀ × qⁿ')+'.']);
+}
+function bacExplain(q){
+  const S=function(n){return '<strong>'+n+'.</strong> ';},B=function(f){return '<strong>'+fx(f)+'</strong>';};
+  if(q.kind==='place'){
+    const Q=plQ(q),seq=[];
+    const thr=plS(q),nm=plN(q,thr),N=q.v===0?4:Math.max(nm+1,5);
+    for(let i=0;i<=N;i++){const x=plU(q,i);seq.push(x[0]/x[1]);}
+    let t='Augmenter de '+q.t+' %, c’est multiplier par 1 + '+q.t+'/100 = '+fx(Q)+' : on multiplie chaque année par le même nombre, donc '+m('(uₙ)')+' est <strong>géométrique de raison q = '+fx(Q)+'</strong> et '+m('uₙ = '+fmtBig(q.C)+' × '+fx(Q)+'ⁿ')+'.<br>';
+    if(q.v===0)t+=S(1)+u(1)+' = '+fmtBig(q.C)+' × '+fx(Q)+' = '+B(plU(q,1))+'.<br>'+S(3)+u(2)+' = '+u(1)+' × '+fx(Q)+' = '+B(plU(q,2))+'.';
+    else if(q.v===1)t+=S(1)+u(1)+' = '+fmtBig(q.C)+' × '+fx(Q)+' = '+B(plU(q,1))+'.<br>'+S(3)+u(3)+' = '+fmtBig(q.C)+' × '+fx(Q)+'³ = '+B(plU(q,3))+'.<br>'
+      +S(4)+'On calcule les termes jusqu’à dépasser '+fx(thr)+' : '+u(nm-1)+' = '+fx(plU(q,nm-1))+' ≤ '+fx(thr)+' puis '+u(nm)+' = '+fx(plU(q,nm))+' &gt; '+fx(thr)+'. Il faut <strong>'+nm+' ans</strong>.';
+    else t+=S(2)+u(4)+' = '+fmtBig(q.C)+' × '+fx(Q)+'⁴ = '+B(plU(q,4))+'.<br>'+S(3)+'Intérêts = '+u(4)+' − '+u(0)+' = '+fx(plU(q,4))+' − '+fmtBig(q.C)+' = '+B(fsub(plU(q,4),F(q.C)))+'.<br>'
+      +S(4)+'On calcule les termes jusqu’à dépasser '+fx(thr)+' : '+u(nm-1)+' = '+fx(plU(q,nm-1))+' ≤ '+fx(thr)+' puis '+u(nm)+' = '+fx(plU(q,nm))+' &gt; '+fx(thr)+'. Le capital double en <strong>'+nm+' ans</strong>.';
+    return t+seqFig(seq,{hl:q.v===0?[1,2]:(q.v===1?[1,3,nm]:[4,nm]),hline:q.v>0?{y:thr[0]/thr[1],label:'seuil '+fx(thr)}:null,alt:'Diagramme en bâtons des capitaux u0 à u'+N+', croissance géométrique'});
+  }
+  if(q.kind==='arith'){
+    const N=q.v===1?10:Math.max(arN(q)+1,6),seq=[];
+    for(let i=0;i<=N;i++)seq.push(arU(q,i));
+    if(q.v===1){
+      let s=0;for(let i=0;i<10;i++)s+=arU(q,i);
+      return 'Le loyer augmente de '+q.d+' € chaque année : <strong>suite arithmétique de raison r = '+q.d+'</strong>, u₀ = '+q.A+' et '+m('uₙ = '+q.A+' + '+q.d+'n')+'.<br>'
+        +S(1)+u(1)+' = '+q.A+' + '+q.d+' = <strong>'+arU(q,1)+'</strong>.<br>'+S(2)+u(10)+' = '+q.A+' + 10 × '+q.d+' = <strong>'+arU(q,10)+'</strong>.<br>'
+        +S(3)+'S = nombre de termes × (premier + dernier) / 2 = 10 × ('+q.A+' + '+arU(q,9)+') / 2 = <strong>'+s+'</strong>.'
+        +seqFig(seq,{hl:[1,9,10],hline:null,alt:'Diagramme en bâtons des loyers, croissance linéaire'});
+    }
+    return S(1)+'De '+u(2)+' à '+u(5)+', on ajoute 3 fois la raison : r = ('+arU(q,5)+' − '+arU(q,2)+') / 3 = <strong>'+q.d+'</strong>.<br>'
+      +S(2)+u(0)+' = '+u(2)+' − 2r = '+arU(q,2)+' − '+(2*q.d)+' = <strong>'+q.A+'</strong>.<br>'
+      +S(3)+u(12)+' = '+q.A+' + 12 × '+q.d+' = <strong>'+arU(q,12)+'</strong>.<br>'
+      +S(4)+'uₙ = '+q.A+' + '+q.d+'n &gt; '+q.T+' ⇔ n &gt; '+fx(F(q.T-q.A,q.d))+', donc le plus petit entier est <strong>'+arN(q)+'</strong> (u'+SUB_(arN(q)-1)+' = '+arU(q,arN(q)-1)+' ≤ '+q.T+' &lt; '+u(arN(q))+' = '+arU(q,arN(q))+').'
+      +seqFig(seq,{hl:[2,5,12<=N?12:N,arN(q)],hline:{y:q.T,label:'seuil '+q.T},alt:'Diagramme en bâtons des loyers, seuil '+q.T});
+  }
+  const qq=F(q.r,100),l=F(q.l),seq=[];
+  for(let i=0;i<=7;i++){const x=rcU(q,i);seq.push(x[0]/x[1]);}
+  const ln=F(q.k,1);
+  return S(1)+u(1)+' = '+fx(qq)+' × '+q.u0+' + '+q.k+' = <strong>'+fx(rcU(q,1))+'</strong> ; '+u(2)+' = '+fx(qq)+' × '+fx(rcU(q,1))+' + '+q.k+' = <strong>'+fx(rcU(q,2))+'</strong>.<br>'
+    +S(2)+'vₙ₊₁ = uₙ₊₁ '+MINUS+' '+q.l+' = '+fx(qq)+'uₙ + '+q.k+' '+MINUS+' '+q.l+' = '+fx(qq)+'(uₙ '+MINUS+' '+q.l+') car '+q.k+' = '+q.l+' × (1 '+MINUS+' '+fx(qq)+'). Donc '+m('(vₙ)')+' est géométrique de raison <strong>'+fx(qq)+'</strong>.<br>'
+    +S(3)+'v₀ = u₀ '+MINUS+' '+q.l+' = '+q.u0+' '+MINUS+' '+q.l+' = <strong>'+fx(fsub(F(q.u0),l))+'</strong>.<br>'
+    +S(4)+'vₙ = v₀ × '+fx(qq)+'ⁿ, donc uₙ = '+q.l+' + v₀ × '+fx(qq)+'ⁿ et '+u(3)+' = '+q.l+' + ('+fx(fsub(F(q.u0),l))+') × '+fx(fpow(qq,3))+' = <strong>'+fx(rcU(q,3))+'</strong>.<br>'
+    +'Les termes se rapprochent de '+q.l+' (la limite) : sur le diagramme, ils tendent vers la droite en pointillés.'
+    +seqFig(seq,{hl:[0,1,2,3],hline:{y:q.l,label:'ℓ = '+q.l},alt:'Diagramme en bâtons de u0 à u7, les termes se rapprochent de '+q.l});
+}
+function SUB_(k){return String(k).replace(/\d/g,function(d){return SUB[d];});}
+const BAC={
+  label:'Problème type bac',desc:'Une situation concrète (placement, loyer, adhérents) : raison, termes, somme, seuil, en plusieurs questions.',target:{facile:120,moyen:180,difficile:240},needAll:true,
+  gen:bacGen,
+  prompt:bacPrompt,
+  fields:q=>bacLabels(q).map(l=>({label:l})),
+  solve:q=>({vals:bacVals(q).map(fx)}),
+  check:(q,ans)=>bacVals(q).every((f,i)=>eqNum(parseNum(ans.vals[i]),f)),
+  answer:q=>{const v=bacVals(q),l=bacLabels(q);return v.map((f,i)=>l[i]+' '+fx(f)).join(' ; ');},
+  explain:bacExplain
+};
+
+const MODE_KEYS=['term','arith','geo','nature','sum','var','model','bac'];
 const MODES={
   term:{
     label:'Calculer un terme',desc:'Formule explicite ou relation de récurrence : calculer un terme précis.',target:{facile:30,moyen:45,difficile:60},
@@ -667,7 +819,8 @@ const MODES={
     check:(q,ans)=>ans.choice===q.correct,
     answer:q=>q.opts[q.correct],
     explain:q=>q.ex
-  }
+  },
+  bac:BAC
 };
 function targetFor(q){return MODES[q.m].target[q.level||'moyen'];}
 /* ==LOGIC-END== */

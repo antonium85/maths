@@ -92,11 +92,11 @@ mark{background:none;color:var(--accent);font-weight:700}
 <p class="lead" id="count"></p>
 
 <aside class="news" id="news" aria-labelledby="newsT">
-  <div class="nh"><span><span class="tag">Nouveau</span><strong id="newsT">Probabilités conditionnelles</strong></span><button type="button" class="nx" id="newsX" hidden>Masquer</button></div>
+  <div class="nh"><span><span class="tag">Nouveau</span><strong id="newsT">Problèmes type bac dans tous les entraînements</strong></span><button type="button" class="nx" id="newsX" hidden>Masquer</button></div>
   <ul>
-    <li>Un entraînement complet en 11 types d’exercices : tableaux, arbres pondérés, probabilités totales, indépendance, épreuves de Bernoulli. <a href="probabilites-conditionnelles/training/index.html">Essayer</a></li>
-    <li>Des situations concrètes et des corrections en schémas (tableaux surlignés, chemins d’arbre en couleur, fréquences naturelles, urnes, grilles de dés), jusqu’au <a href="probabilites-conditionnelles/training/index.html?mode=bac">problème type bac</a>.</li>
-    <li>Un bouton « Accueil » dans chaque entraînement pour revenir ici.</li>
+    <li>Un énoncé concret, plusieurs questions enchaînées, une correction détaillée avec un schéma : bénéfice, balle lancée ou enclos en <a href="second-degre/training/index.html?mode=bac">second degré</a>, placement, loyer ou adhérents en <a href="suites/training/index.html?mode=bac">suites</a>, médiane et hauteur en <a href="equation-droite/training/index.html?mode=bac">équation de droite</a>, tangente et cercle de diamètre en <a href="equation-cercle/training/index.html?mode=bac">équation de cercle</a>, octet, couleur RVB et ASCII en <a href="nsi-representation-donnees/training/index.html?mode=bac">NSI</a>, et en <a href="probabilites-conditionnelles/training/index.html?mode=bac">probabilités</a>.</li>
+    <li>Dans les entraînements à QCM (droite, cercle, NSI), on répond à chaque partie puis on valide : la question est réussie si toutes les parties le sont.</li>
+    <li>Toujours là : le training <a href="probabilites-conditionnelles/training/index.html">probabilités conditionnelles</a> et le bouton « Accueil » dans chaque entraînement.</li>
   </ul>
 </aside>
 
@@ -119,10 +119,10 @@ mark{background:none;color:var(--accent);font-weight:700}
 const TRAININGS=[
   {dir:'second-degre',title:'Second degré',sub:'Δ, racines, sommet, signe',cat:'Algèbre',ico:'Δ',modes:[
     ['disc','Discriminant'],['nsol','Nombre de solutions'],['roots','Résoudre'],['sp','Somme et produit'],
-    ['obv','Racine évidente'],['vertex','Sommet et forme canonique'],['sign','Signe et inéquations']]},
+    ['obv','Racine évidente'],['vertex','Sommet et forme canonique'],['sign','Signe et inéquations'],['bac','Problème type bac']]},
   {dir:'suites',title:'Suites numériques',sub:'Arithmétiques, géométriques, sommes',cat:'Analyse',ico:'uₙ',modes:[
     ['term','Calculer un terme'],['arith','Suite arithmétique'],['geo','Suite géométrique'],
-    ['nature','Arithmétique ou géométrique ?'],['sum','Sommes de termes'],['var','Sens de variation'],['model','Modéliser une situation']]},
+    ['nature','Arithmétique ou géométrique ?'],['sum','Sommes de termes'],['var','Sens de variation'],['model','Modéliser une situation'],['bac','Problème type bac']]},
   {dir:'probabilites-conditionnelles',title:'Probabilités conditionnelles',sub:'Tableaux, arbres pondérés, indépendance, Bernoulli',cat:'Probabilités',ico:'Pₐ',modes:[
     ['table','Tableau d’effectifs'],['formula','Traduire et calculer'],['tree','Arbre pondéré'],['total','Probabilités totales'],
     ['bayes','Probabilité d’une cause'],['indep','Indépendance : reconnaître'],['calcind','Indépendance : calculer'],
@@ -130,16 +130,16 @@ const TRAININGS=[
   {dir:'equation-droite',title:'Équation de droite',sub:'y = mx + p, cartésienne, intersections',cat:'Géométrie',ico:'y=',modes:[
     ['read','Lire m et p'],['point','Point sur la droite'],['slope','Coefficient directeur'],['pm','Équation avec un point et m'],
     ['eq2pts','Droite passant par deux points'],['graph','Lecture graphique'],['para','Parallèles et perpendiculaires'],
-    ['vect','Vecteurs et équation cartésienne'],['cons','Construire une équation cartésienne'],['inter','Intersection de deux droites']]},
+    ['vect','Vecteurs et équation cartésienne'],['cons','Construire une équation cartésienne'],['inter','Intersection de deux droites'],['bac','Problème type bac']]},
   {dir:'equation-cercle',title:'Équation de cercle',sub:'(x − a)² + (y − b)² = r²',cat:'Géométrie',ico:'○',modes:[
     ['read','Lire centre et rayon'],['build','Écrire l’équation'],['point','Point sur le cercle'],['graph','Lecture graphique'],
     ['expand','Forme développée'],['canon','Reconnaître un cercle'],['diam','Cercle de diamètre [AB]'],
-    ['tangent','Tangente en un point'],['inter','Intersections']]},
+    ['tangent','Tangente en un point'],['inter','Intersections'],['bac','Problème type bac']]},
   {dir:'nsi-representation-donnees',title:'Représentation des données',sub:'Binaire, hexadécimal, flottants, ASCII',cat:'NSI',ico:'01',modes:[
     ['bin2dec','Binaire → décimal'],['dec2bin','Décimal → binaire'],['hex','Hexadécimal'],['capacite','Capacité sur n bits'],
     ['addition','Addition en binaire'],['relatif','Entiers relatifs (complément à 2)'],['virgule','Nombres à virgule en binaire'],
     ['ieee','Flottants (IEEE-754)'],['ascii','Caractères : ASCII et Unicode'],['python','Python : bin, hex, int, ord, chr'],
-    ['cours','Questions de cours']]}
+    ['bac','Problème type bac'],['cours','Questions de cours']]}
 ];
 const CAT_ORDER=['Algèbre','Analyse','Probabilités','Géométrie','NSI'];
 
@@ -157,7 +157,7 @@ function hl(s,k){
 
 let cat='Tout',openDir=null;
 /* Encart « Nouveautés » : masquable, et il réapparaît quand NEWS_ID change. */
-const NEWS_ID='2026-11-28';
+const NEWS_ID='2026-11-28-bac';
 let newsGone=false;
 try{newsGone=localStorage.getItem('maths:news')===NEWS_ID;}catch(e){}
 $('newsX').hidden=false;

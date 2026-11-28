@@ -87,6 +87,16 @@ details.card li{margin:.25rem 0}
 .choice:disabled{cursor:default;color:var(--text)}
 .choice.right{border-color:var(--ok);background:var(--ok-soft)}
 .choice.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.parts{display:block}
+.part{margin:0 0 18px}
+.plabel{margin:0 0 8px}
+.pchoices{display:grid;gap:8px}
+.choice.sel{border-color:var(--accent);background:var(--accent-soft)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.pv{list-style:none;margin:6px 0 10px;padding:0}
+.pv li{margin:3px 0}
+.qs{margin:.7rem 0 0;padding-left:1.3rem}
+.qs li{margin:.35rem 0}
 .ltr{display:inline-block;min-width:1.4em;opacity:.6;font-family:system-ui,sans-serif;font-size:.85rem;font-weight:700;margin-right:8px}
 .fb{margin-top:14px;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
 .fb.ok{background:var(--ok-soft);border-color:var(--ok)}
@@ -109,6 +119,9 @@ details.card li{margin:.25rem 0}
 .graph .gd{stroke:var(--accent);stroke-width:2.6;stroke-linecap:round}
 .graph .gp{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}
 .graph text{fill:var(--muted);font:10px system-ui,sans-serif}
+.graph .gd2{stroke:var(--warn);stroke-width:2.4;stroke-dasharray:6 4;stroke-linecap:round}
+.graph .gd3{stroke:var(--ok);stroke-width:2.4;stroke-dasharray:2 4;stroke-linecap:round}
+.graph text.gt{fill:var(--text);font:600 12px system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
 table{width:100%;border-collapse:collapse;font-size:.95rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 th{color:var(--muted);font-weight:600;font-size:.85rem}
@@ -361,7 +374,197 @@ const QCM={
 };
 function mode(def){return Object.assign({},QCM,def);}
 
-const MODE_KEYS=['read','point','slope','pm','eq2pts','graph','para','vect','cons','inter'];
+/* ---------- Problème type bac (plusieurs parties sur un même énoncé) ---------- */
+function ptF(x,y){return '('+fmtF(x)+' ; '+fmtF(y)+')';}
+function lineAt(m,p,x){return fadd(fmul(m,fi(x)),p);}
+function isInt(f){return f[1]===1;}
+function inWin(v,R){return Math.abs(v)<=(R||5);}
+function eqCands(m,p){
+  const out=[eqStr(fneg(m),p),eqStr(m,fneg(p)),eqStr(fneg(m),fneg(p)),eqStr(m,fadd(p,fi(1))),eqStr(m,fsub(p,fi(1)))];
+  if(m[0]!==0)out.push(eqStr(finv(m),p));
+  return out;
+}
+function eqFill(){return eqStr(F(rnz(4),pick([1,1,2])),F(rnd(-5,5)));}
+function slopeCands(m){
+  const out=[fmtF(fneg(m)),fmtF(fadd(m,fi(1))),fmtF(fsub(m,fi(1)))];
+  if(m[0]!==0){out.push(fmtF(finv(m)),fmtF(fneg(finv(m))));}
+  return out;
+}
+function slopeFill(){return fmtF(F(rnz(4),pick([1,2,3])));}
+
+/* Figure : repère [−6 ; 6], droites {m,p,cls} (m, p fractions) et points {x,y,t} (x, y fractions ou entiers). */
+function bacFig(o){
+  const S=24,O=144,W=288,X=function(x){return O+x*S;},Y=function(y){return O-y*S;};
+  let g='';
+  for(let i=-6;i<=6;i++){
+    g+='<line class="gl" x1="'+X(i)+'" y1="'+Y(-6)+'" x2="'+X(i)+'" y2="'+Y(6)+'"/><line class="gl" x1="'+X(-6)+'" y1="'+Y(i)+'" x2="'+X(6)+'" y2="'+Y(i)+'"/>';
+  }
+  g+='<line class="ga" x1="'+X(-6)+'" y1="'+Y(0)+'" x2="'+X(6)+'" y2="'+Y(0)+'"/><line class="ga" x1="'+X(0)+'" y1="'+Y(-6)+'" x2="'+X(0)+'" y2="'+Y(6)+'"/>';
+  for(let i=-5;i<=5;i++){
+    if(i===0)continue;
+    g+='<text x="'+X(i)+'" y="'+(Y(0)+12)+'" text-anchor="middle">'+fmtInt(i)+'</text><text x="'+(X(0)-5)+'" y="'+(Y(i)+3.5)+'" text-anchor="end">'+fmtInt(i)+'</text>';
+  }
+  g+='<text x="'+(X(0)-5)+'" y="'+(Y(0)+12)+'" text-anchor="end">0</text>';
+  (o.lines||[]).forEach(function(l){
+    const mv=fnum(l.m),pv=fnum(l.p),xl=(-6-pv)/mv,xr=(6-pv)/mv,lo=Math.max(-6,Math.min(xl,xr)),hi=Math.min(6,Math.max(xl,xr));
+    g+='<line class="'+l.cls+'" x1="'+X(lo).toFixed(2)+'" y1="'+Y(mv*lo+pv).toFixed(2)+'" x2="'+X(hi).toFixed(2)+'" y2="'+Y(mv*hi+pv).toFixed(2)+'"/>';
+    if(l.t)g+='<text class="gt" x="'+X(hi-0.2).toFixed(1)+'" y="'+(Y(mv*(hi-0.2)+pv)-6).toFixed(1)+'" text-anchor="end">'+l.t+'</text>';
+  });
+  (o.pts||[]).forEach(function(t){
+    const x=typeof t.x==='number'?t.x:fnum(t.x),y=typeof t.y==='number'?t.y:fnum(t.y);
+    g+='<circle class="gp" cx="'+X(x).toFixed(2)+'" cy="'+Y(y).toFixed(2)+'" r="4.5"/><text class="gt" x="'+(X(x)+6).toFixed(1)+'" y="'+(Y(y)-6).toFixed(1)+'">'+t.t+'</text>';
+  });
+  return '<svg class="graph" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="'+o.alt+'">'+g+'</svg>';
+}
+
+/* ---- génération ---- */
+function bacGenAB(lv){
+  for(let t=0;t<2000;t++){
+    const half=lv===1&&Math.random()<0.5,m=half?F(pick([1,-1,3,-3]),2):fi(pick([1,-1,2,-2,3,-3])),p=rnd(-3,3),st=m[1];
+    const xA=st*rnd(-2,1),xB=xA+st*rnd(1,2);
+    const yA=lineAt(m,fi(p),xA),yB=lineAt(m,fi(p),xB);
+    if(!isInt(yA)||!isInt(yB)||!inWin(xA)||!inWin(xB)||!inWin(yA[0])||!inWin(yB[0]))continue;
+    const xD=st*rnd(-2,2);
+    if(xD===xA||xD===xB)continue;
+    const yD=lineAt(m,fi(p),xD);
+    if(!isInt(yD)||!inWin(yD[0]))continue;
+    const m2=pick([1,-1,2,-2,3,-3]);
+    if(m2===fnum(m))continue;
+    const x0=st*rnd(-2,2),y0=lineAt(m,fi(p),x0);
+    if(!isInt(y0)||!inWin(y0[0])||x0===xD||x0===xA||x0===xB)continue;
+    const p2=y0[0]-m2*x0;
+    if(!inWin(p2,6))continue;
+    return {sl:m,p:fi(p),A:[xA,yA[0]],B:[xB,yB[0]],D:[xD,yD[0]],d:{m:fi(m2),p:fi(p2)},O:[x0,y0[0]]};
+  }
+  return null;
+}
+function bacGenPar(lv){
+  for(let t=0;t<4000;t++){
+    const m=lv===1?pick([fi(1),fi(-1),fi(2),fi(-2),fi(3),fi(-3),F(1,2),F(-1,2)]):pick([fi(2),fi(-2),fi(3),fi(-3),F(1,2),F(-1,2),F(2,3),F(-2,3),F(3,2),F(-3,2)]),st=m[1];
+    const xA=st*rnd(-2,1),xB=xA+st*rnd(1,2),p=rnd(-3,3);
+    const yA=lineAt(m,fi(p),xA),yB=lineAt(m,fi(p),xB);
+    if(!isInt(yA)||!isInt(yB)||!inWin(xA)||!inWin(xB)||!inWin(yA[0])||!inWin(yB[0]))continue;
+    const xC=rnd(-4,4),yC=rnd(-4,4);
+    if(onLineF(m,fi(p),xC,yC))continue;
+    const pPar=fsub(fi(yC),fmul(m,fi(xC))),mp=fneg(finv(m)),pPerp=fsub(fi(yC),fmul(mp,fi(xC)));
+    const dm=lv===1?2:3;
+    if(pPar[1]>dm||pPerp[1]>dm||Math.abs(fnum(pPar))>6||Math.abs(fnum(pPerp))>6)continue;
+    return {sl:m,p:fi(p),A:[xA,yA[0]],B:[xB,yB[0]],C:[xC,yC],pPar:pPar,mp:mp,pPerp:pPerp};
+  }
+  return null;
+}
+function onLineF(m,p,x,y){const v=lineAt(m,p,x);return v[0]===y*v[1];}
+function bacGenTri(){
+  for(let t=0;t<4000;t++){
+    const m=pick([fi(1),fi(-1),fi(2),fi(-2),F(1,2),F(-1,2),fi(3),fi(-3)]),st=m[1],p=rnd(-3,3);
+    const xA=st*rnd(-2,1),xB=xA+st*rnd(1,2);
+    const yA=lineAt(m,fi(p),xA),yB=lineAt(m,fi(p),xB);
+    if(!isInt(yA)||!isInt(yB)||!inWin(xA)||!inWin(xB)||!inWin(yA[0])||!inWin(yB[0]))continue;
+    const xC=rnd(-4,4),yC=rnd(-4,4);
+    if(onLineF(m,fi(p),xC,yC))continue;
+    const I=[F(xA+xB,2),F(yA[0]+yB[0],2)];
+    if(feq(I[0],fi(xC)))continue;
+    const mm=fdivF(fsub(fi(yC),I[1]),fsub(fi(xC),I[0]));
+    if(mm[0]===0)continue;
+    const pm=fsub(fi(yC),fmul(mm,fi(xC))),mh=fneg(finv(m)),ph=fsub(fi(yC),fmul(mh,fi(xC)));
+    if(pm[1]>3||ph[1]>3||Math.abs(fnum(pm))>6||Math.abs(fnum(ph))>6)continue;
+    return {sl:m,p:fi(p),A:[xA,yA[0]],B:[xB,yB[0]],C:[xC,yC],I:I,mm:mm,pm:pm,mh:mh,ph:ph};
+  }
+  return null;
+}
+function fdivF(a,b){return F(a[0]*b[1],a[1]*b[0]);}
+
+function bacPartsGen(q){
+  const slopeP=function(m){const o=mkOpts(fmtF(m),slopeCands(m),slopeFill);return o;};
+  const eqP=function(m,p){return mkOpts(eqStr(m,p),eqCands(m,p),eqFill);};
+  if(q.kind==='ab'){
+    const D=q.D,O=q.O;
+    return [slopeP(q.sl),eqP(q.sl,q.p),
+      mkOpts(fmtInt(D[1]),[fmtInt(-D[1]),fmtInt(D[1]+1),fmtInt(D[1]-1),fmtInt(D[0]),fmtInt(q.p[0])],function(){return fmtInt(D[1]+rnd(-5,5));}),
+      mkOpts(ptStr(O[0],O[1]),[ptStr(O[1],O[0]),ptStr(O[0],-O[1]),ptStr(-O[0],O[1]),ptStr(O[0]+1,O[1]),ptStr(O[0],O[1]+1)],function(){return ptStr(O[0]+rnd(-3,3),O[1]+rnd(-3,3));})];
+  }
+  if(q.kind==='par')return [slopeP(q.sl),eqP(q.sl,q.pPar),slopeP(q.mp),eqP(q.mp,q.pPerp)];
+  const I=q.I;
+  return [mkOpts(ptF(I[0],I[1]),[ptF(fneg(I[0]),I[1]),ptF(I[0],fneg(I[1])),ptF(fsub(I[0],fi(1)),I[1]),ptF(I[1],I[0]),ptF(fmul(I[0],fi(2)),fmul(I[1],fi(2)))],function(){return ptF(fadd(I[0],F(rnd(-4,4),2)),fadd(I[1],F(rnd(-4,4),2)));}),
+    eqP(q.mm,q.pm),slopeP(q.mh),eqP(q.mh,q.ph)];
+}
+function bacLabels(q){
+  if(q.kind==='ab')return [
+    {label:'Quel est le coefficient directeur de la droite (AB) ?',short:'Coefficient directeur'},
+    {label:'Quelle est l’équation réduite de (AB) ?',short:'Équation de (AB)',mono:false},
+    {label:'Le point D d’abscisse '+fmtInt(q.D[0])+' appartient à (AB). Quelle est son ordonnée ?',short:'Ordonnée de D'},
+    {label:'La droite d a pour équation '+eqStr(q.d.m,q.d.p)+'. Quelles sont les coordonnées du point d’intersection de (AB) et de d ?',short:'Intersection avec d'}];
+  if(q.kind==='par')return [
+    {label:'Quel est le coefficient directeur de (AB) ?',short:'Coefficient directeur de (AB)'},
+    {label:'Quelle est l’équation réduite de la droite parallèle à (AB) passant par C ?',short:'Parallèle par C'},
+    {label:'Quel est le coefficient directeur d’une droite perpendiculaire à (AB) ?',short:'Coefficient perpendiculaire'},
+    {label:'Quelle est l’équation réduite de la droite perpendiculaire à (AB) passant par C ?',short:'Perpendiculaire par C'}];
+  return [
+    {label:'Quelles sont les coordonnées du milieu I de [AB] ?',short:'Milieu I'},
+    {label:'Quelle est l’équation réduite de la médiane (CI) du triangle ABC ?',short:'Médiane (CI)'},
+    {label:'Quel est le coefficient directeur de la hauteur issue de C ?',short:'Pente de la hauteur'},
+    {label:'Quelle est l’équation réduite de la hauteur issue de C ?',short:'Hauteur issue de C'}];
+}
+function bacParts(q){const L=bacLabels(q);return q.parts.map(function(p,j){return {label:L[j].label,short:L[j].short,opts:p.opts,correct:p.correct};});}
+function bacPrompt(q){
+  const P=function(n,t){return '<strong>'+n+'</strong>'+ptStr(t[0],t[1]);};
+  if(q.kind==='ab')
+    return 'Dans un repère orthonormé, on considère les points '+P('A',q.A)+' et '+P('B',q.B)+', ainsi que la droite d d’équation <span class="math">'+eqStr(q.d.m,q.d.p)+'</span>.'
+      +bacFig({lines:[{m:q.d.m,p:q.d.p,cls:'gd2',t:'d'}],pts:[{x:q.A[0],y:q.A[1],t:'A'},{x:q.B[0],y:q.B[1],t:'B'}],alt:'Repère avec les points A'+ptStr(q.A[0],q.A[1])+' et B'+ptStr(q.B[0],q.B[1])+' et la droite d'});
+  if(q.kind==='par')
+    return 'Dans un repère orthonormé, on considère les points '+P('A',q.A)+', '+P('B',q.B)+' et '+P('C',q.C)+'.'
+      +bacFig({lines:[],pts:[{x:q.A[0],y:q.A[1],t:'A'},{x:q.B[0],y:q.B[1],t:'B'},{x:q.C[0],y:q.C[1],t:'C'}],alt:'Repère avec les points A, B et C'});
+  return 'Dans un repère orthonormé, on considère le triangle ABC avec '+P('A',q.A)+', '+P('B',q.B)+' et '+P('C',q.C)+'.'
+    +bacFig({lines:[],pts:[{x:q.A[0],y:q.A[1],t:'A'},{x:q.B[0],y:q.B[1],t:'B'},{x:q.C[0],y:q.C[1],t:'C'}],alt:'Repère avec le triangle ABC'});
+}
+function bacExplain(q){
+  const S=function(n){return '<strong>'+n+'.</strong> ';},B=function(s){return '<strong>'+s+'</strong>';};
+  const A=q.A,Bp=q.B,m=q.sl,p=q.p;
+  const slopeT=S(1)+'m = (y<sub>B</sub> − y<sub>A</sub>) / (x<sub>B</sub> − x<sub>A</sub>) = ('+fmtInt(Bp[1])+' − '+par(A[1])+') / ('+fmtInt(Bp[0])+' − '+par(A[0])+') = '+B(fmtF(m))+'.<br>';
+  const eqT=S(2)+'y = mx + p ; A est sur la droite : p = y<sub>A</sub> − m·x<sub>A</sub> = '+fmtInt(A[1])+' − '+par(m)+' × '+par(A[0])+' = '+fmtF(p)+'. Équation : '+B(eqStr(m,p))+'.<br>';
+  if(q.kind==='ab'){
+    const D=q.D,O=q.O;
+    return slopeT+eqT
+      +S(3)+'y<sub>D</sub> = '+par(m)+' × '+par(D[0])+' + '+par(p)+' = '+B(fmtInt(D[1]))+'.<br>'
+      +S(4)+'On résout '+eqStr(m,p).replace('y = ','')+' = '+eqStr(q.d.m,q.d.p).replace('y = ','')+' : x = (p′ − p) / (m − m′) = ('+par(q.d.p)+' − '+par(p)+') / ('+par(m)+' − '+par(q.d.m)+') = '+fmtInt(O[0])+', puis y = '+fmtInt(O[1])+' : '+B(ptStr(O[0],O[1]))+'.'
+      +bacFig({lines:[{m:m,p:p,cls:'gd',t:'(AB)'},{m:q.d.m,p:q.d.p,cls:'gd2',t:'d'}],pts:[{x:A[0],y:A[1],t:'A'},{x:Bp[0],y:Bp[1],t:'B'},{x:D[0],y:D[1],t:'D'},{x:O[0],y:O[1],t:'I'}],alt:'Les droites (AB) et d, avec le point D et leur intersection I'});
+  }
+  const C=q.C;
+  if(q.kind==='par'){
+    return slopeT
+      +S(2)+'Une droite parallèle a le même coefficient directeur m = '+fmtF(m)+' ; elle passe par C : p = y<sub>C</sub> − m·x<sub>C</sub> = '+fmtInt(C[1])+' − '+par(m)+' × '+par(C[0])+' = '+fmtF(q.pPar)+'. Équation : '+B(eqStr(m,q.pPar))+'.<br>'
+      +S(3)+'Deux droites perpendiculaires ont des coefficients directeurs dont le produit vaut −1 : m′ = −1/m = '+B(fmtF(q.mp))+'.<br>'
+      +S(4)+'p′ = y<sub>C</sub> − m′·x<sub>C</sub> = '+fmtInt(C[1])+' − '+par(q.mp)+' × '+par(C[0])+' = '+fmtF(q.pPerp)+'. Équation : '+B(eqStr(q.mp,q.pPerp))+'.'
+      +bacFig({lines:[{m:m,p:q.p,cls:'gd',t:'(AB)'},{m:m,p:q.pPar,cls:'gd2',t:'parallèle'},{m:q.mp,p:q.pPerp,cls:'gd3',t:'perp.'}],pts:[{x:A[0],y:A[1],t:'A'},{x:Bp[0],y:Bp[1],t:'B'},{x:C[0],y:C[1],t:'C'}],alt:'La droite (AB), la parallèle et la perpendiculaire passant par C'});
+  }
+  const I=q.I;
+  return S(1)+'I = ((x<sub>A</sub> + x<sub>B</sub>) / 2 ; (y<sub>A</sub> + y<sub>B</sub>) / 2) = (('+fmtInt(A[0])+' + '+par(Bp[0])+') / 2 ; ('+fmtInt(A[1])+' + '+par(Bp[1])+') / 2) = '+B(ptF(I[0],I[1]))+'.<br>'
+    +S(2)+'Médiane (CI) : m = (y<sub>C</sub> − y<sub>I</sub>) / (x<sub>C</sub> − x<sub>I</sub>) = '+fmtF(q.mm)+', puis p = y<sub>C</sub> − m·x<sub>C</sub> = '+fmtF(q.pm)+' : '+B(eqStr(q.mm,q.pm))+'.<br>'
+    +S(3)+'La pente de (AB) est '+fmtF(m)+' ; la hauteur est perpendiculaire à (AB) : m′ = −1/m = '+B(fmtF(q.mh))+'.<br>'
+    +S(4)+'p′ = y<sub>C</sub> − m′·x<sub>C</sub> = '+fmtInt(C[1])+' − '+par(q.mh)+' × '+par(C[0])+' = '+fmtF(q.ph)+' : '+B(eqStr(q.mh,q.ph))+'.'
+    +bacFig({lines:[{m:m,p:q.p,cls:'gd',t:'(AB)'},{m:q.mm,p:q.pm,cls:'gd2',t:'médiane'},{m:q.mh,p:q.ph,cls:'gd3',t:'hauteur'}],pts:[{x:A[0],y:A[1],t:'A'},{x:Bp[0],y:Bp[1],t:'B'},{x:C[0],y:C[1],t:'C'},{x:I[0],y:I[1],t:'I'}],alt:'Le triangle ABC, la médiane (CI) et la hauteur issue de C'});
+}
+
+const BAC_MODE={
+  label:'Problème type bac',desc:'Un même énoncé, plusieurs questions : pente, équation, point de la droite, intersection, parallèle, perpendiculaire, médiane, hauteur.',target:{facile:90,moyen:130,difficile:180},
+  gen(L){
+    const lv=L.key==='facile'?0:(L.key==='moyen'?1:2);
+    let kind=pick([['ab'],['ab','par'],['par','tri','tri']][lv]),o=null;
+    if(kind==='ab')o=bacGenAB(lv);else if(kind==='par')o=bacGenPar(Math.max(lv,1));else o=bacGenTri();
+    if(!o){kind='ab';o=bacGenAB(0);}
+    const q=Object.assign({m:'bac',kind:kind},o);
+    q.parts=bacPartsGen(q);
+    return q;
+  },
+  prompt:bacPrompt,
+  parts:bacParts,
+  solve:function(q){return {sel:q.parts.map(function(p){return p.correct;})};},
+  check:function(q,ans){return !!ans.sel&&ans.sel.length===q.parts.length&&ans.sel.every(function(c,j){return c===q.parts[j].correct;});},
+  answer:function(q){return bacParts(q).map(function(p){return p.short+' : '+p.opts[p.correct];}).join(' ; ');},
+  explain:bacExplain
+};
+
+const MODE_KEYS=['read','point','slope','pm','eq2pts','graph','para','vect','cons','inter','bac'];
 const MODES={
 
   /* ---------- Lire m et p ---------- */
@@ -823,6 +1026,7 @@ const MODES={
     }
   })
 };
+MODES.bac=mode(BAC_MODE);
 function targetFor(q){return MODES[q.m].target[q.level||'moyen'];}
 function qKey(q){return JSON.stringify(q,function(k,v){return (k==='opts'||k==='correct')?undefined:v;});}
 /* ==LOGIC-END== */
@@ -919,6 +1123,12 @@ function showQuestion(){
   pr.innerHTML=M.prompt(q);
   $('feedback').innerHTML='';
   const cbox=$('qChoices');cbox.innerHTML='';
+  if(M.parts){
+    buildParts(q,M);
+    S.state='answering';S.qStart=performance.now();tick();
+    pr.setAttribute('tabindex','-1');pr.focus({preventScroll:true});
+    return;
+  }
   M.choices(q).forEach(function(t,i){
     const b=document.createElement('button');b.type='button';b.className='choice';b.dataset.i=String(i);
     b.innerHTML='<span class="ltr" aria-hidden="true">'+'ABCD'.charAt(i)+'</span>'+esc(t);
@@ -979,6 +1189,81 @@ function next(){
   S.i++;
   if(S.i>=S.qs.length)return endSession();
   showQuestion();
+}
+
+/* ---------- Problème en plusieurs parties (une série de QCM sur un même énoncé) ---------- */
+/* Un mode « parts » fournit M.parts(q) = [{label, short, opts, correct, mono?}] : chaque partie est un QCM, la question est réussie si toutes les parties le sont. */
+const PARTS_ESC_GIVEN=false;
+function buildParts(q,M){
+  const box=$('qChoices');box.innerHTML='';
+  M.parts(q).forEach(function(p,j){
+    const sec=document.createElement('div');sec.className='part';sec.dataset.j=String(j);
+    sec.innerHTML='<p class="plabel"><strong>'+(j+1)+'.</strong> '+p.label+'</p>';
+    const grp=document.createElement('div');grp.className='pchoices';grp.setAttribute('role','group');grp.setAttribute('aria-label','Partie '+(j+1));
+    p.opts.forEach(function(t,i){
+      const b=document.createElement('button');b.type='button';b.className='choice pc'+(p.mono?' mono':'');b.dataset.j=String(j);b.dataset.i=String(i);
+      b.innerHTML='<span class="ltr" aria-hidden="true">'+'ABCD'.charAt(i)+'</span>'+esc(t);
+      b.setAttribute('aria-label','Partie '+(j+1)+', réponse '+'ABCD'.charAt(i)+' : '+t);
+      grp.appendChild(b);
+    });
+    sec.appendChild(grp);box.appendChild(sec);
+  });
+  const act=document.createElement('div');act.className='actions';
+  act.innerHTML='<button type="button" class="btn primary" id="partsOk" disabled>Valider</button><span class="hint" id="partsHint">Choisis une réponse pour chaque partie (touches A à D).</span>';
+  box.appendChild(act);
+}
+function selectPart(b){
+  if(S.state!=='answering')return;
+  Array.prototype.forEach.call(b.parentNode.querySelectorAll('.pc'),function(x){x.classList.remove('sel');x.setAttribute('aria-pressed','false');});
+  b.classList.add('sel');b.setAttribute('aria-pressed','true');
+  const all=document.querySelectorAll('#qChoices .part').length===document.querySelectorAll('#qChoices .pc.sel').length;
+  $('partsOk').disabled=!all;
+  if(all)$('partsHint').textContent='Tout est choisi : valide (touche Entrée).';
+}
+function finishParts(){
+  if(S.state!=='answering')return;
+  const q=S.qs[S.i],P=MODES[q.m].parts(q);
+  const sel=P.map(function(p,j){const b=document.querySelector('#qChoices .part[data-j="'+j+'"] .pc.sel');return b?parseInt(b.dataset.i,10):-1;});
+  if(sel.indexOf(-1)>=0)return;
+  finishP(sel);
+}
+function finishP(sel){
+  S.state='feedback';
+  const q=S.qs[S.i],M=MODES[q.m],P=M.parts(q);
+  const dt=(performance.now()-S.qStart)/1000;S.active+=dt;
+  const flags=P.map(function(p,j){return sel[j]===p.correct;}),ok=flags.every(Boolean),nOk=flags.filter(Boolean).length;
+  const given=P.map(function(p,j){return p.short+' : '+p.opts[sel[j]];}).join(' ; ');
+  S.results.push({q:q,ok:ok,given:PARTS_ESC_GIVEN?esc(given):given,dt:dt});
+  updateBook(q,ok);
+  Array.prototype.forEach.call(document.querySelectorAll('#qChoices .pc'),function(b){
+    const j=parseInt(b.dataset.j,10),i=parseInt(b.dataset.i,10);
+    b.disabled=true;b.classList.remove('sel');
+    if(i===P[j].correct)b.classList.add('right');else if(i===sel[j])b.classList.add('wrong');
+  });
+  $('partsOk').disabled=true;
+  const last=S.i===S.qs.length-1,over=dt>targetFor(q)?' · plus long que l’objectif ('+targetFor(q)+' s)':'';
+  if(ok){
+    $('feedback').innerHTML='<div class="fb ok"><p><strong>✓ Correct</strong> : '+P.length+' parties sur '+P.length+(S.timed?' · '+dt.toFixed(1)+' s'+over:'')+'</p></div>';
+    S.autoNext=setTimeout(next,1800);
+  }else{
+    $('feedback').innerHTML='<div class="fb bad"><p><strong>✗ '+nOk+' partie'+(nOk>1?'s':'')+' juste'+(nOk>1?'s':'')+' sur '+P.length+'.</strong></p><ul class="pv">'
+      +P.map(function(p,j){return '<li>'+(flags[j]?'✓':'✗')+' '+esc(p.short)+' : '+(flags[j]?esc(p.opts[p.correct]):'<s>'+esc(p.opts[sel[j]])+'</s> → <strong>'+esc(p.opts[p.correct])+'</strong>')+'</li>';}).join('')+'</ul>'
+      +'<div class="explain">'+M.explain(q)+'</div>'
+      +'<button type="button" class="btn primary" id="nextBtn">'+(last?'Voir le bilan':'Suivant →')+'</button></div>';
+    $('nextBtn').addEventListener('click',next);
+    $('nextBtn').focus();
+  }
+}
+function partsKey(e){
+  if(e.key==='Enter'){const b=$('partsOk');if(b&&!b.disabled){e.preventDefault();finishParts();}return;}
+  let i=-1;
+  if(/^[1-4]$/.test(e.key))i=parseInt(e.key,10)-1;
+  else if(/^[a-dA-D]$/.test(e.key))i='abcd'.indexOf(e.key.toLowerCase());
+  if(i<0)return;
+  const secs=document.querySelectorAll('#qChoices .part');
+  for(let j=0;j<secs.length;j++){
+    if(!secs[j].querySelector('.pc.sel')){const b=secs[j].querySelectorAll('.pc')[i];if(b){e.preventDefault();selectPart(b);}return;}
+  }
 }
 
 /* ---------- Bilan ---------- */
@@ -1099,11 +1384,17 @@ $('progHome').addEventListener('click',goHome);
 $('progReset').addEventListener('click',function(){confirmClick(this,'Confirmer l’effacement ?',function(){store.set('hist',[]);store.set('book',[]);showProgress();updateBookBtn();});});
 $('quitBtn').addEventListener('click',function(){confirmClick(this,'Confirmer ?',goHome);});
 $('levelSeg').addEventListener('change',updateHint);
-$('qChoices').addEventListener('click',function(e){const b=e.target.closest('button.choice');if(b&&S.state==='answering')finish({choice:parseInt(b.dataset.i,10)});});
+$('qChoices').addEventListener('click',function(e){
+  const b=e.target.closest('button.choice');
+  if(b&&b.classList.contains('pc')){selectPart(b);return;}
+  if(e.target.closest('#partsOk')){finishParts();return;}
+  if(b&&S.state==='answering')finish({choice:parseInt(b.dataset.i,10)});
+});
 document.addEventListener('keydown',function(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if($('quiz').hidden)return;
   if(S.state==='feedback'&&e.key==='Enter'){e.preventDefault();next();return;}
+  if(S.state==='answering'&&MODES[S.qs[S.i].m].parts){partsKey(e);return;}
   if(S.state==='answering'){
     let i=-1;
     if(/^[1-4]$/.test(e.key))i=parseInt(e.key,10)-1;

@@ -132,6 +132,11 @@ tr:last-child td{border-bottom:0}
 .sgraph .sol{stroke:var(--ok);stroke-width:6;stroke-linecap:round;opacity:.45}
 .sgraph .shut{fill:var(--ok)}
 .sgraph .open{fill:var(--surface);stroke:var(--ok);stroke-width:2}
+.sgraph .pcv{fill:none;stroke:var(--accent);stroke-width:2.8;stroke-linejoin:round}
+.sgraph .pdot{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}
+.sgraph .pgd{stroke:var(--muted);stroke-width:1.3;stroke-dasharray:4 3}
+.qs{margin:.7rem 0 0;padding-left:1.3rem}
+.qs li{margin:.35rem 0}
 .explain p{margin:0 0 8px}
 .note{color:var(--muted);font-size:.85rem;margin-top:28px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -426,7 +431,142 @@ function explainSign(q){
     +'<p><strong>S = '+q.opts[q.correct]+'</strong></p>';
 }
 
-const MODE_KEYS=['disc','nsol','roots','sp','obv','vertex','sign'];
+/* ---------- Problème type bac : situation concrète, plusieurs questions ---------- */
+function fmtD(f){
+  if(f[1]===1)return fmtInt(f[0]);
+  let d=f[1];while(d%2===0)d/=2;while(d%5===0)d/=5;
+  if(d===1){const x=f[0]/f[1];return (x<0?MINUS:'')+String(Math.abs(Math.round(x*10000)/10000)).replace('.',',');}
+  return fmtF(f);
+}
+function fmtDF(f){const s=fmtD(f);return f[1]===1||s.indexOf('/')>=0?s:s+' = '+fmtF(f);}
+function fval(a,b,c,x){return F(a*x[0]*x[0]+b*x[0]*x[1]+c*x[1]*x[1],x[1]*x[1]);}
+function lvOf(L){return L===LEVELS.facile?0:(L===LEVELS.moyen?1:2);}
+
+/* Parabole avec points marqués (racines, sommet) et, au besoin, une droite horizontale. */
+function parabolaFig(o){
+  const W=320,H=200,PL=18,PR=18,PT=26,PB=28;
+  const f=function(x){return o.a*x*x+o.b*x+o.c;};
+  const pts=[];let ymin=0,ymax=0;
+  for(let i=0;i<=90;i++){const x=o.x0+(o.x1-o.x0)*i/90,y=f(x);pts.push([x,y]);if(y<ymin)ymin=y;if(y>ymax)ymax=y;}
+  if(o.hline&&o.hline.y>ymax)ymax=o.hline.y;
+  const span=(ymax-ymin)||1;
+  const X=function(x){return PL+(x-o.x0)/(o.x1-o.x0)*(W-PL-PR);},Y=function(y){return PT+(ymax-y)/span*(H-PT-PB);};
+  let g='<line class="ga" x1="'+PL+'" y1="'+Y(0).toFixed(1)+'" x2="'+(W-PR)+'" y2="'+Y(0).toFixed(1)+'"/>';
+  if(o.x0<=0&&o.x1>=0)g+='<line class="ga" x1="'+X(0).toFixed(1)+'" y1="'+PT+'" x2="'+X(0).toFixed(1)+'" y2="'+(H-PB)+'"/>';
+  if(o.hline)g+='<line class="pgd" x1="'+PL+'" y1="'+Y(o.hline.y).toFixed(1)+'" x2="'+(W-PR)+'" y2="'+Y(o.hline.y).toFixed(1)+'"/><text x="'+(W-PR)+'" y="'+(Y(o.hline.y)-5).toFixed(1)+'" text-anchor="end">'+o.hline.label+'</text>';
+  g+='<polyline class="pcv" points="'+pts.map(function(p){return X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1);}).join(' ')+'"/>';
+  o.marks.forEach(function(m){
+    const cx=X(m.x).toFixed(1),cy=Y(m.y).toFixed(1);
+    if(m.guide)g+='<line class="pgd" x1="'+cx+'" y1="'+cy+'" x2="'+cx+'" y2="'+Y(0).toFixed(1)+'"/>';
+    g+='<circle class="pdot" cx="'+cx+'" cy="'+cy+'" r="4.5"/><text x="'+cx+'" y="'+(m.up?(+cy-9):(+cy+17)).toFixed(1)+'" text-anchor="middle">'+m.t+'</text>';
+  });
+  g+='<text x="'+(W-PR)+'" y="'+(H-6)+'" text-anchor="end">'+o.xl+'</text><text x="'+PL+'" y="14">'+o.yl+'</text>';
+  return '<svg class="graph sgraph" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+o.alt+'">'+g+'</svg>';
+}
+
+const BAC_PROFIT=[
+  {n:'Une entreprise fabrique des bougies',x:'centaines de bougies',B:'centaines d’euros'},
+  {n:'Un artisan fabrique des skateboards',x:'dizaines de skateboards',B:'centaines d’euros'},
+  {n:'Une boulangerie produit des gâteaux',x:'dizaines de gâteaux',B:'dizaines d’euros'},
+  {n:'Un atelier de couture fabrique des sacs',x:'dizaines de sacs',B:'centaines d’euros'}
+];
+function bacGen(L){
+  const lv=lvOf(L),kind=pick([['profit'],['profit','ball','rect'],['ball','rect','profit']][lv]);
+  if(kind==='profit'){
+    const a=-pick([[1],[1,2],[1,2,3]][lv]);
+    let r1,r2;
+    do{r1=rnd(1,5);r2=r1+rnd(2,6);}while(lv<2&&(r1+r2)%2!==0);
+    return {m:'bac',kind:kind,s:rnd(0,BAC_PROFIT.length-1),a:a,r1:r1,r2:r2};
+  }
+  if(kind==='ball')return {m:'bac',kind:kind,t2:pick(lv===1?[3,4,5]:[3,4,5,6,7])};
+  let r1,r2;
+  do{r1=rnd(1,6);r2=r1+rnd(2,6);}while(lv<2&&(r1+r2)%2!==0);
+  return {m:'bac',kind:kind,r1:r1,r2:r2};
+}
+/* Coefficients (a, b, c) de la fonction étudiée. */
+function bacPoly(q){
+  if(q.kind==='profit')return [q.a,-q.a*(q.r1+q.r2),q.a*q.r1*q.r2];
+  if(q.kind==='ball')return [-5,5*(q.t2-1),5*q.t2];
+  return [-2,2*(q.r1+q.r2),0];
+}
+function bacVals(q){
+  const p=bacPoly(q),a=p[0],b=p[1],c=p[2],D=disc(a,b,c),al=F(-b,2*a),be=fval(a,b,c,al);
+  if(q.kind==='profit')return [F(D),F(q.r1),F(q.r2),al,be];
+  if(q.kind==='ball')return [F(c),F(D),F(q.t2),al,be];
+  return [al,be,F(q.r1),F(q.r2)];
+}
+function bacLabels(q){
+  if(q.kind==='profit')return ['Δ =','x₁ =','x₂ =','Quantité max α =','Bénéfice max β ='];
+  if(q.kind==='ball')return ['h(0) =','Δ =','Instant du sol =','Instant du sommet =','Hauteur max ='];
+  return ['Largeur α =','Aire max β =','x₁ =','x₂ ='];
+}
+function bacSwap(q){return q.kind==='profit'?[1,2]:(q.kind==='rect'?[2,3]:null);}
+function bacPrompt(q){
+  const p=bacPoly(q),li=function(a){return '<ol class="qs">'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>';};
+  const M=function(s){return '<span class="math">'+s+'</span>';};
+  if(q.kind==='profit'){
+    const S=BAC_PROFIT[q.s];
+    return S.n+' : pour x '+S.x+' produites par jour (0 ≤ x ≤ '+(q.r2+2)+'), le bénéfice quotidien, en '+S.B+', est '+M('B(x) = '+polyStr(p[0],p[1],p[2]))+'.'
+      +li(['Calcule le discriminant Δ de '+M('B(x)')+'.','Résous '+M('B(x) = 0')+' : donne x₁ ≤ x₂ (seuils de rentabilité).','Pour quelle quantité α le bénéfice est-il maximal ?','Quel est ce bénéfice maximal β ?']);
+  }
+  if(q.kind==='ball'){
+    return 'Une balle est lancée vers le haut depuis un balcon. Sa hauteur, en mètres, à l’instant t (en secondes, t ≥ 0) est '+M('h(t) = '+polyStr(p[0],p[1],p[2]).replace(/x/g,'t'))+'.'
+      +li(['Quelle est la hauteur de lancer h(0) ?','Calcule le discriminant Δ de '+M('h(t)')+'.','À quel instant la balle touche-t-elle le sol ? (racine positive de '+M('h(t) = 0')+')','À quel instant la balle atteint-elle sa hauteur maximale ?','Quelle est cette hauteur maximale ?']);
+  }
+  const P=2*(q.r1+q.r2),S=2*q.r1*q.r2;
+  return 'Un jardinier dispose de '+P+' m de grillage pour entourer un enclos rectangulaire contre un mur (le mur remplace un côté). On note x la largeur de l’enclos, en mètres, avec 0 &lt; x &lt; '+(P/2)+' : la longueur est donc '+P+' − 2x, et l’aire est '+M('A(x) = x('+P+' − 2x) = '+polyStr(-2,P,0))+'.'
+    +li(['Pour quelle largeur α l’aire est-elle maximale ?','Quelle est cette aire maximale β ?','Pour quelles largeurs l’aire vaut-elle exactement '+S+' m² ? Donne x₁ ≤ x₂ (résous '+M('A(x) = '+S)+').']);
+}
+function bacExplain(q){
+  const p=bacPoly(q),a=p[0],b=p[1],c=p[2],D=disc(a,b,c),sq=Math.round(Math.sqrt(D)),al=F(-b,2*a),be=fval(a,b,c,al);
+  const alT='α = −b/(2a) = −'+par(b)+' / (2 × '+par(a)+') = <strong>'+fmtDF(al)+'</strong>',beT='β = f(α) = '+fmtDF(be);
+  const S=function(n){return '<strong>'+n+'.</strong> ';};
+  if(q.kind==='profit'){
+    const x0=Math.max(0,q.r1-0.6*(q.r2-q.r1)),x1=q.r2+0.6*(q.r2-q.r1);
+    return S(1)+'Δ = b² − 4ac = '+par(b)+'² − 4 × '+par(a)+' × '+par(c)+' = <strong>'+fmtInt(D)+'</strong>.<br>'
+      +S(2)+'Δ &gt; 0 et √Δ = '+sq+' : x = (−b ± √Δ) / (2a), soit x₁ = <strong>'+q.r1+'</strong> et x₂ = <strong>'+q.r2+'</strong>. Comme a &lt; 0, la parabole est tournée vers le bas : B(x) &gt; 0 entre les racines (bénéfice positif).<br>'
+      +S(3)+alT+' (milieu des racines).<br>'
+      +S(4)+beT+' (valeur du sommet, maximum car a &lt; 0).'
+      +parabolaFig({a:a,b:b,c:c,x0:x0,x1:x1,xl:'x',yl:'B(x)',alt:'Parabole du bénéfice, racines '+q.r1+' et '+q.r2+', sommet ('+fmtD(al)+' ; '+fmtD(be)+')',
+        marks:[{x:q.r1,y:0,t:String(q.r1)},{x:q.r2,y:0,t:String(q.r2)},{x:al[0]/al[1],y:be[0]/be[1],t:'S('+fmtD(al)+' ; '+fmtD(be)+')',up:true,guide:true}]});
+  }
+  if(q.kind==='ball'){
+    return S(1)+'h(0) = c = <strong>'+fmtInt(c)+'</strong> m.<br>'
+      +S(2)+'Δ = '+par(b)+'² − 4 × '+par(a)+' × '+par(c)+' = <strong>'+fmtInt(D)+'</strong>, √Δ = '+sq+'.<br>'
+      +S(3)+'t = (−b ± √Δ) / (2a) : t = −1 ou t = <strong>'+q.t2+'</strong>. Seule la racine positive a un sens : la balle touche le sol à t = '+q.t2+' s.<br>'
+      +S(4)+alT+' s.<br>'
+      +S(5)+beT+' m.'
+      +parabolaFig({a:a,b:b,c:c,x0:-1.5,x1:q.t2+1,xl:'t (s)',yl:'h(t) (m)',alt:'Parabole de la hauteur de la balle, sol à t = '+q.t2,
+        marks:[{x:-1,y:0,t:'−1'},{x:q.t2,y:0,t:String(q.t2)},{x:al[0]/al[1],y:be[0]/be[1],t:'S('+fmtD(al)+' ; '+fmtD(be)+')',up:true,guide:true}]});
+  }
+  const P=b,S2=2*q.r1*q.r2,Dx=P*P-8*S2;
+  return 'A(x) = x(P − 2x) = −2x² + '+P+'x : a = −2, b = '+P+', c = 0.<br>'
+    +S(1)+alT+' m.<br>'
+    +S(2)+'β = A(α) = '+fmtDF(be)+' m².<br>'
+    +S(3)+'A(x) = '+S2+' ⇔ −2x² + '+P+'x − '+S2+' = 0. Δ = '+P+'² − 4 × (−2) × (−'+S2+') = <strong>'+Dx+'</strong>, √Δ = '+Math.round(Math.sqrt(Dx))+'.<br>'
+    +'x = (−'+P+' ± '+Math.round(Math.sqrt(Dx))+') / (−4) : x₁ = <strong>'+q.r1+'</strong> et x₂ = <strong>'+q.r2+'</strong>.'
+    +parabolaFig({a:-2,b:P,c:0,x0:0,x1:P/2,xl:'x (m)',yl:'A(x) (m²)',alt:'Parabole de l’aire, maximum en x = '+fmtD(al)+', aire '+S2+' en x = '+q.r1+' et x = '+q.r2,hline:{y:S2,label:'A = '+S2},
+      marks:[{x:q.r1,y:S2,t:String(q.r1)},{x:q.r2,y:S2,t:String(q.r2)},{x:al[0]/al[1],y:be[0]/be[1],t:'S('+fmtD(al)+' ; '+fmtD(be)+')',up:true,guide:true}]});
+}
+const BAC={
+  label:'Problème type bac',desc:'Une situation concrète (bénéfice, balle lancée, enclos) : Δ, racines, sommet et maximum en plusieurs questions.',target:{facile:150,moyen:210,difficile:270},needAll:true,
+  gen:bacGen,
+  prompt:bacPrompt,
+  fields:q=>bacLabels(q).map(l=>({label:l})),
+  solve:q=>({vals:bacVals(q).map(fmtD)}),
+  check(q,ans){
+    const v=bacVals(q),ps=ans.vals.map(parseNum),sw=bacSwap(q);
+    return v.every(function(f,i){
+      if(sw&&i===sw[0])return (eqNum(ps[i],f)&&eqNum(ps[sw[1]],v[sw[1]]))||(eqNum(ps[i],v[sw[1]])&&eqNum(ps[sw[1]],f));
+      if(sw&&i===sw[1])return true;
+      return eqNum(ps[i],f);
+    });
+  },
+  answer:q=>{const v=bacVals(q),l=bacLabels(q);return v.map((f,i)=>l[i]+' '+fmtDF(f)).join(' ; ');},
+  explain:bacExplain
+};
+
+const MODE_KEYS=['disc','nsol','roots','sp','obv','vertex','sign','bac'];
 const MODES={
   disc:{
     label:'Discriminant',desc:'Calculer Δ = b² − 4ac sans se tromper de signe.',target:{facile:30,moyen:40,difficile:50},
@@ -573,7 +713,8 @@ const MODES={
     check:(q,ans)=>ans.choice===q.correct,
     answer:q=>q.opts[q.correct],
     explain:q=>explainSign(q)
-  }
+  },
+  bac:BAC
 };
 function targetFor(q){return MODES[q.m].target[q.level||'moyen'];}
 /* ==LOGIC-END== */

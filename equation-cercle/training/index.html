@@ -87,6 +87,16 @@ details.card li{margin:.25rem 0}
 .choice:disabled{cursor:default;color:var(--text)}
 .choice.right{border-color:var(--ok);background:var(--ok-soft)}
 .choice.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.parts{display:block}
+.part{margin:0 0 18px}
+.plabel{margin:0 0 8px}
+.pchoices{display:grid;gap:8px}
+.choice.sel{border-color:var(--accent);background:var(--accent-soft)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.pv{list-style:none;margin:6px 0 10px;padding:0}
+.pv li{margin:3px 0}
+.qs{margin:.7rem 0 0;padding-left:1.3rem}
+.qs li{margin:.35rem 0}
 .ltr{display:inline-block;min-width:1.4em;opacity:.6;font-family:system-ui,sans-serif;font-size:.85rem;font-weight:700;margin-right:8px}
 .fb{margin-top:14px;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
 .fb.ok{background:var(--ok-soft);border-color:var(--ok)}
@@ -109,6 +119,8 @@ details.card li{margin:.25rem 0}
 .graph .gd{stroke:var(--accent);stroke-width:2.6;stroke-linecap:round}
 .graph .gc{fill:none;stroke:var(--accent);stroke-width:2.6}
 .graph .gp{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}
+.graph .gd2{stroke:var(--warn);stroke-width:2.4;stroke-dasharray:6 4;stroke-linecap:round}
+.graph .gd3{stroke:var(--ok);stroke-width:2.4;stroke-dasharray:2 4;stroke-linecap:round}
 .graph text.gt{fill:var(--text);font:600 12px system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
 .graph text{fill:var(--muted);font:10px system-ui,sans-serif}
 table{width:100%;border-collapse:collapse;font-size:.95rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -387,7 +399,148 @@ function mode(def){return Object.assign({},QCM,def);}
 
 const RAPPEL='Le cercle de centre Ω(a ; b) et de rayon r a pour équation (x − a)² + (y − b)² = r².';
 
-const MODE_KEYS=['read','build','point','graph','expand','canon','diam','tangent','inter'];
+/* ---------- Problème type bac (plusieurs parties sur un même énoncé) ---------- */
+function onCirc(a,b,r2,P){const dx=P[0]-a,dy=P[1]-b;return dx*dx+dy*dy===r2;}
+function inWin(P){return Math.abs(P[0])<=6&&Math.abs(P[1])<=6;}
+function sameP(P,Q){return P[0]===Q[0]&&P[1]===Q[1];}
+/* Droite a·x + b·y + c = 0 découpée par la fenêtre [−6 ; 6]². */
+function clipLine(a,b,c){
+  const pts=[];
+  [-6,6].forEach(function(x){if(b!==0){const y=(-a*x-c)/b;if(y>=-6-1e-9&&y<=6+1e-9)pts.push([x,y]);}});
+  [-6,6].forEach(function(y){if(a!==0){const x=(-b*y-c)/a;if(x>=-6-1e-9&&x<=6+1e-9)pts.push([x,y]);}});
+  return pts.length>=2?[pts[0],pts[pts.length-1]]:null;
+}
+/* Figure : repère [−6 ; 6], cercle éventuel, droites {l:[a,b,c],cls,t}, segments {P,Q,cls}, points {x,y,t}. */
+function bacFig(o){
+  const S=24,O=144,W=288,X=function(x){return O+x*S;},Y=function(y){return O-y*S;};
+  let g='';
+  for(let i=-6;i<=6;i++){
+    g+='<line class="gl" x1="'+X(i)+'" y1="'+Y(-6)+'" x2="'+X(i)+'" y2="'+Y(6)+'"/><line class="gl" x1="'+X(-6)+'" y1="'+Y(i)+'" x2="'+X(6)+'" y2="'+Y(i)+'"/>';
+  }
+  g+='<line class="ga" x1="'+X(-6)+'" y1="'+Y(0)+'" x2="'+X(6)+'" y2="'+Y(0)+'"/><line class="ga" x1="'+X(0)+'" y1="'+Y(-6)+'" x2="'+X(0)+'" y2="'+Y(6)+'"/>';
+  for(let i=-5;i<=5;i++){
+    if(i===0)continue;
+    g+='<text x="'+X(i)+'" y="'+(Y(0)+12)+'" text-anchor="middle">'+fmtInt(i)+'</text><text x="'+(X(0)-5)+'" y="'+(Y(i)+3.5)+'" text-anchor="end">'+fmtInt(i)+'</text>';
+  }
+  g+='<text x="'+(X(0)-5)+'" y="'+(Y(0)+12)+'" text-anchor="end">0</text>';
+  if(o.circle)g+='<circle class="gc" cx="'+X(o.circle.a)+'" cy="'+Y(o.circle.b)+'" r="'+(Math.sqrt(o.circle.r2)*S).toFixed(2)+'"/>';
+  (o.lines||[]).forEach(function(l){
+    const e=clipLine(l.l[0],l.l[1],l.l[2]);
+    if(e)g+='<line class="'+l.cls+'" x1="'+X(e[0][0]).toFixed(2)+'" y1="'+Y(e[0][1]).toFixed(2)+'" x2="'+X(e[1][0]).toFixed(2)+'" y2="'+Y(e[1][1]).toFixed(2)+'"/>';
+  });
+  (o.segs||[]).forEach(function(s){g+='<line class="'+s.cls+'" x1="'+X(s.P[0])+'" y1="'+Y(s.P[1])+'" x2="'+X(s.Q[0])+'" y2="'+Y(s.Q[1])+'"/>';});
+  (o.pts||[]).forEach(function(t){g+='<circle class="gp" cx="'+X(t.x)+'" cy="'+Y(t.y)+'" r="4.5"/><text class="gt" x="'+(X(t.x)+6)+'" y="'+(Y(t.y)-6)+'">'+t.t+'</text>';});
+  return '<svg class="graph" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="'+o.alt+'">'+g+'</svg>';
+}
+
+/* ---- génération ---- */
+function bacGenCer(lv){
+  for(;;){
+    const r2=pick([[4,9,16],[2,4,5,8,9,10,13,16,17,18,20],[2,5,8,10,13,17,18,20]][lv]);
+    const a=rnd(-2,2),b=rnd(-2,2),offs=allOffs(r2);
+    if(offs.length<2)continue;
+    const off=pick(offs),A=[a+off[0],b+off[1]];
+    const others=offs.filter(function(o){return o[0]!==off[0]||o[1]!==off[1];}).map(function(o){return [a+o[0],b+o[1]];}).filter(inWin);
+    if(!inWin(A)||!others.length)continue;
+    const Q=pick(others),outs=[];
+    shuffle([[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]).forEach(function(d){
+      const P=[Q[0]+d[0],Q[1]+d[1]];
+      if(outs.length<3&&inWin(P)&&!onCirc(a,b,r2,P)&&!outs.some(function(o){return sameP(o,P);}))outs.push(P);
+    });
+    if(outs.length<3)continue;
+    return {a:a,b:b,r2:r2,A:A,Q:Q,outs:outs};
+  }
+}
+function bacGenDiam(){
+  for(;;){
+    const r2=pick([2,5,8,10,13,17,18,20]),a=rnd(-2,2),b=rnd(-2,2),offs=allOffs(r2);
+    if(offs.length<4)continue;
+    const off=pick(offs),A=[a+off[0],b+off[1]],B=[a-off[0],b-off[1]];
+    const others=offs.filter(function(o){return Math.abs(o[0])!==Math.abs(off[0])||Math.abs(o[1])!==Math.abs(off[1]);}).map(function(o){return [a+o[0],b+o[1]];}).filter(inWin);
+    if(!inWin(A)||!inWin(B)||!others.length)continue;
+    const Q=pick(others),outs=[];
+    shuffle([[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]).forEach(function(d){
+      const P=[Q[0]+d[0],Q[1]+d[1]];
+      if(outs.length<3&&inWin(P)&&!onCirc(a,b,r2,P)&&!outs.some(function(o){return sameP(o,P);}))outs.push(P);
+    });
+    if(outs.length<3)continue;
+    return {a:a,b:b,r2:r2,A:A,B:B,Q:Q,outs:outs};
+  }
+}
+function tanLine(q){const dx=q.A[0]-q.a,dy=q.A[1]-q.b;return normLine([dx,dy,-(dx*q.A[0]+dy*q.A[1])]);}
+function bacPartsGen(q){
+  const a=q.a,b=q.b,r2=q.r2,dx=q.A[0]-a,dy=q.A[1]-b;
+  const r2P=mkOpts(String(r2),[String(dx*dx),String(dy*dy),String((dx+dy)*(dx+dy)),String(Math.abs(dx)+Math.abs(dy)),String(2*r2),String(Math.max(1,r2-1)),String(r2+1)],function(){return String(Math.max(1,r2+rnd(-5,5)));});
+  const eqP=mkOpts(circStr(a,b,r2),[circStr(-a,-b,r2),circStr(a,-b,r2),circStr(-a,b,r2),circStr(b,a,r2),circStr(a,b,r2+rnd(1,3)),circStr(a,b,Math.max(1,r2-rnd(1,3)))],function(){return circStr(a+rnd(-2,2),b+rnd(-2,2),r2);});
+  const ptP=mkOpts(ptStr(q.Q[0],q.Q[1]),q.outs.map(function(P){return ptStr(P[0],P[1]);}),function(){return ptStr(q.Q[0]+rnd(-2,2),q.Q[1]+rnd(-2,2));});
+  if(q.kind==='cer'){
+    const parts=[r2P,eqP,ptP];
+    if(q.lv>=1){
+      const t=tanLine(q),ref=t,cands=uniqLines(ref,[normLine([dy,-dx,-(dy*q.A[0]-dx*q.A[1])]),normLine([dx,dy,-(dx*a+dy*b)]),normLine([dx,dy,dx*q.A[0]+dy*q.A[1]]),normLine([dx,-dy,-(dx*q.A[0]-dy*q.A[1])]),normLine([dy,dx,-(dy*q.A[0]+dx*q.A[1])])]).map(function(l){return cartStr(l[0],l[1],l[2]);});
+      parts.push(mkOpts(cartStr(t[0],t[1],t[2]),cands,function(){return cartStr(rnz(4),rnz(4),rnd(-9,9));}));
+    }
+    return parts;
+  }
+  const ctr=mkOpts(ptStr(a,b),[ptStr(-a,-b),ptStr(a,-b),ptStr(-a,b),ptStr(Math.round((q.A[0]-q.B[0])/2),Math.round((q.A[1]-q.B[1])/2)),ptStr(q.A[0],q.A[1])],function(){return ptStr(a+rnd(-2,2),b+rnd(-2,2));});
+  const r2D=mkOpts(String(r2),[String(4*r2),String(2*r2),String(dx*dx),String(dy*dy),String(Math.max(1,r2-1))],function(){return String(Math.max(1,r2+rnd(-5,5)));});
+  return [ctr,r2D,eqP,ptP];
+}
+function bacLabels(q){
+  if(q.kind==='cer'){
+    const L=[{label:'Quel est le carré du rayon, r² = ΩA² ?',short:'r²'},{label:'Quelle est l’équation du cercle C ?',short:'Équation de C'},{label:'Lequel de ces points appartient au cercle C ?',short:'Point du cercle'}];
+    if(q.lv>=1)L.push({label:'Quelle est l’équation de la tangente à C en A ?',short:'Tangente en A'});
+    return L;
+  }
+  return [{label:'Quelles sont les coordonnées du centre Ω de C ?',short:'Centre Ω'},{label:'Quelle est la valeur de r² ?',short:'r²'},{label:'Quelle est l’équation du cercle C ?',short:'Équation de C'},{label:'Lequel de ces points appartient au cercle C ?',short:'Point du cercle'}];
+}
+function bacParts(q){const L=bacLabels(q);return q.parts.map(function(p,j){return {label:L[j].label,short:L[j].short,opts:p.opts,correct:p.correct};});}
+function bacPrompt(q){
+  if(q.kind==='cer')return 'Dans un repère orthonormé, le cercle C a pour centre Ω'+ptStr(q.a,q.b)+' et passe par le point A'+ptStr(q.A[0],q.A[1])+'.'
+    +bacFig({circle:{a:q.a,b:q.b,r2:q.r2},pts:[{x:q.a,y:q.b,t:'Ω'},{x:q.A[0],y:q.A[1],t:'A'}],alt:'Cercle C de centre Ω'+ptStr(q.a,q.b)+' passant par A'+ptStr(q.A[0],q.A[1])});
+  return 'Dans un repère orthonormé, le segment [AB] est un diamètre du cercle C, avec A'+ptStr(q.A[0],q.A[1])+' et B'+ptStr(q.B[0],q.B[1])+'.'
+    +bacFig({pts:[{x:q.A[0],y:q.A[1],t:'A'},{x:q.B[0],y:q.B[1],t:'B'}],segs:[{P:q.A,Q:q.B,cls:'gd3'}],alt:'Segment [AB] avec A'+ptStr(q.A[0],q.A[1])+' et B'+ptStr(q.B[0],q.B[1])});
+}
+function bacExplain(q){
+  const S=function(n){return '<strong>'+n+'.</strong> ';},B=function(s){return '<strong>'+s+'</strong>';};
+  const a=q.a,b=q.b,r2=q.r2,dx=q.A[0]-a,dy=q.A[1]-b;
+  const pts=[q.Q].concat(q.outs).map(function(P){return ptStr(P[0],P[1])+' : ΩM² = '+(((P[0]-a)*(P[0]-a)+(P[1]-b)*(P[1]-b)))+(onCirc(a,b,r2,P)?' = r² ✓':' ≠ '+r2);}).join(' ; ');
+  const pointT=S(q.kind==='cer'?3:4)+'M(x ; y) est sur C ⇔ ΩM² = r² = '+r2+'. Calcul pour chaque point : '+pts+'. Le seul point du cercle est '+B(ptStr(q.Q[0],q.Q[1]))+'.<br>';
+  const eqT=function(n){return S(n)+'Équation : (x − a)² + (y − b)² = r², soit '+B(circStr(a,b,r2))+'.<br>';};
+  const allPts=[{x:q.A[0],y:q.A[1],t:'A'},{x:q.Q[0],y:q.Q[1],t:'M'}];
+  if(q.kind==='cer'){
+    let t=S(1)+'r² = ΩA² = ('+fmtInt(q.A[0])+' '+MINUS+' '+par(a)+')² + ('+fmtInt(q.A[1])+' '+MINUS+' '+par(b)+')² = '+(dx*dx)+' + '+(dy*dy)+' = '+B(r2)+'.<br>'+eqT(2)+pointT;
+    const lines=[];
+    if(q.lv>=1){
+      const l=tanLine(q);
+      t+=S(4)+'La tangente en A est perpendiculaire au rayon [ΩA] : ΩA('+fmtInt(dx)+' ; '+fmtInt(dy)+') est un vecteur normal, donc '+fmtInt(dx)+'x '+(dy<0?MINUS:'+')+' '+Math.abs(dy)+'y + c = 0. Elle passe par A : c = −('+fmtInt(dx)+' × '+par(q.A[0])+' + '+par(dy)+' × '+par(q.A[1])+') = '+fmtInt(-(dx*q.A[0]+dy*q.A[1]))+'. Équation (simplifiée) : '+B(cartStr(l[0],l[1],l[2]))+'.';
+      lines.push({l:l,cls:'gd2'});
+    }
+    return t+bacFig({circle:{a:a,b:b,r2:r2},lines:lines,segs:[{P:[a,b],Q:q.A,cls:'gd3'}],pts:[{x:a,y:b,t:'Ω'}].concat(allPts),alt:'Cercle C, rayon [ΩA]'+(q.lv>=1?' et tangente en A':'')+', point M du cercle'});
+  }
+  const sum=function(u,v){return '('+fmtInt(u)+' + '+par(v)+') / 2';};
+  return S(1)+'Ω est le milieu de [AB] : Ω = ('+sum(q.A[0],q.B[0])+' ; '+sum(q.A[1],q.B[1])+') = '+B(ptStr(a,b))+'.<br>'
+    +S(2)+'r² = ΩA² = ('+fmtInt(q.A[0])+' '+MINUS+' '+par(a)+')² + ('+fmtInt(q.A[1])+' '+MINUS+' '+par(b)+')² = '+(dx*dx)+' + '+(dy*dy)+' = '+B(r2)+' (attention : AB² = 4r² = '+(4*r2)+').<br>'
+    +eqT(3)+pointT
+    +bacFig({circle:{a:a,b:b,r2:r2},segs:[{P:q.A,Q:q.B,cls:'gd3'}],pts:[{x:a,y:b,t:'Ω'},{x:q.A[0],y:q.A[1],t:'A'},{x:q.B[0],y:q.B[1],t:'B'},{x:q.Q[0],y:q.Q[1],t:'M'}],alt:'Cercle de diamètre [AB] et un point M du cercle'});
+}
+const BAC_MODE={
+  label:'Problème type bac',desc:'Un même énoncé, plusieurs questions : rayon, équation du cercle, point du cercle, tangente, cercle de diamètre [AB].',target:{facile:80,moyen:120,difficile:160},
+  gen(L){
+    const lv=L.key==='facile'?0:(L.key==='moyen'?1:2),kind=pick([['cer'],['cer'],['cer','diam','diam']][lv]);
+    const o=kind==='cer'?bacGenCer(lv):bacGenDiam();
+    const q=Object.assign({m:'bac',kind:kind,lv:lv},o);
+    q.parts=bacPartsGen(q);
+    return q;
+  },
+  prompt:bacPrompt,
+  parts:bacParts,
+  solve:function(q){return {sel:q.parts.map(function(p){return p.correct;})};},
+  check:function(q,ans){return !!ans.sel&&ans.sel.length===q.parts.length&&ans.sel.every(function(c,j){return c===q.parts[j].correct;});},
+  answer:function(q){return bacParts(q).map(function(p){return p.short+' : '+p.opts[p.correct];}).join(' ; ');},
+  explain:bacExplain
+};
+
+const MODE_KEYS=['read','build','point','graph','expand','canon','diam','tangent','inter','bac'];
 const MODES={
 
   /* ---------- Lire centre et rayon ---------- */
@@ -847,6 +1000,7 @@ const MODES={
     }
   })
 };
+MODES.bac=mode(BAC_MODE);
 function targetFor(q){return MODES[q.m].target[q.level||'moyen'];}
 function qKey(q){return JSON.stringify(q,function(k,v){return (k==='opts'||k==='correct')?undefined:v;});}
 /* ==LOGIC-END== */
@@ -943,6 +1097,12 @@ function showQuestion(){
   pr.innerHTML=M.prompt(q);
   $('feedback').innerHTML='';
   const cbox=$('qChoices');cbox.innerHTML='';
+  if(M.parts){
+    buildParts(q,M);
+    S.state='answering';S.qStart=performance.now();tick();
+    pr.setAttribute('tabindex','-1');pr.focus({preventScroll:true});
+    return;
+  }
   M.choices(q).forEach(function(t,i){
     const b=document.createElement('button');b.type='button';b.className='choice';b.dataset.i=String(i);
     b.innerHTML='<span class="ltr" aria-hidden="true">'+'ABCD'.charAt(i)+'</span>'+esc(t);
@@ -1003,6 +1163,81 @@ function next(){
   S.i++;
   if(S.i>=S.qs.length)return endSession();
   showQuestion();
+}
+
+/* ---------- Problème en plusieurs parties (une série de QCM sur un même énoncé) ---------- */
+/* Un mode « parts » fournit M.parts(q) = [{label, short, opts, correct, mono?}] : chaque partie est un QCM, la question est réussie si toutes les parties le sont. */
+const PARTS_ESC_GIVEN=false;
+function buildParts(q,M){
+  const box=$('qChoices');box.innerHTML='';
+  M.parts(q).forEach(function(p,j){
+    const sec=document.createElement('div');sec.className='part';sec.dataset.j=String(j);
+    sec.innerHTML='<p class="plabel"><strong>'+(j+1)+'.</strong> '+p.label+'</p>';
+    const grp=document.createElement('div');grp.className='pchoices';grp.setAttribute('role','group');grp.setAttribute('aria-label','Partie '+(j+1));
+    p.opts.forEach(function(t,i){
+      const b=document.createElement('button');b.type='button';b.className='choice pc'+(p.mono?' mono':'');b.dataset.j=String(j);b.dataset.i=String(i);
+      b.innerHTML='<span class="ltr" aria-hidden="true">'+'ABCD'.charAt(i)+'</span>'+esc(t);
+      b.setAttribute('aria-label','Partie '+(j+1)+', réponse '+'ABCD'.charAt(i)+' : '+t);
+      grp.appendChild(b);
+    });
+    sec.appendChild(grp);box.appendChild(sec);
+  });
+  const act=document.createElement('div');act.className='actions';
+  act.innerHTML='<button type="button" class="btn primary" id="partsOk" disabled>Valider</button><span class="hint" id="partsHint">Choisis une réponse pour chaque partie (touches A à D).</span>';
+  box.appendChild(act);
+}
+function selectPart(b){
+  if(S.state!=='answering')return;
+  Array.prototype.forEach.call(b.parentNode.querySelectorAll('.pc'),function(x){x.classList.remove('sel');x.setAttribute('aria-pressed','false');});
+  b.classList.add('sel');b.setAttribute('aria-pressed','true');
+  const all=document.querySelectorAll('#qChoices .part').length===document.querySelectorAll('#qChoices .pc.sel').length;
+  $('partsOk').disabled=!all;
+  if(all)$('partsHint').textContent='Tout est choisi : valide (touche Entrée).';
+}
+function finishParts(){
+  if(S.state!=='answering')return;
+  const q=S.qs[S.i],P=MODES[q.m].parts(q);
+  const sel=P.map(function(p,j){const b=document.querySelector('#qChoices .part[data-j="'+j+'"] .pc.sel');return b?parseInt(b.dataset.i,10):-1;});
+  if(sel.indexOf(-1)>=0)return;
+  finishP(sel);
+}
+function finishP(sel){
+  S.state='feedback';
+  const q=S.qs[S.i],M=MODES[q.m],P=M.parts(q);
+  const dt=(performance.now()-S.qStart)/1000;S.active+=dt;
+  const flags=P.map(function(p,j){return sel[j]===p.correct;}),ok=flags.every(Boolean),nOk=flags.filter(Boolean).length;
+  const given=P.map(function(p,j){return p.short+' : '+p.opts[sel[j]];}).join(' ; ');
+  S.results.push({q:q,ok:ok,given:PARTS_ESC_GIVEN?esc(given):given,dt:dt});
+  updateBook(q,ok);
+  Array.prototype.forEach.call(document.querySelectorAll('#qChoices .pc'),function(b){
+    const j=parseInt(b.dataset.j,10),i=parseInt(b.dataset.i,10);
+    b.disabled=true;b.classList.remove('sel');
+    if(i===P[j].correct)b.classList.add('right');else if(i===sel[j])b.classList.add('wrong');
+  });
+  $('partsOk').disabled=true;
+  const last=S.i===S.qs.length-1,over=dt>targetFor(q)?' · plus long que l’objectif ('+targetFor(q)+' s)':'';
+  if(ok){
+    $('feedback').innerHTML='<div class="fb ok"><p><strong>✓ Correct</strong> : '+P.length+' parties sur '+P.length+(S.timed?' · '+dt.toFixed(1)+' s'+over:'')+'</p></div>';
+    S.autoNext=setTimeout(next,1800);
+  }else{
+    $('feedback').innerHTML='<div class="fb bad"><p><strong>✗ '+nOk+' partie'+(nOk>1?'s':'')+' juste'+(nOk>1?'s':'')+' sur '+P.length+'.</strong></p><ul class="pv">'
+      +P.map(function(p,j){return '<li>'+(flags[j]?'✓':'✗')+' '+esc(p.short)+' : '+(flags[j]?esc(p.opts[p.correct]):'<s>'+esc(p.opts[sel[j]])+'</s> → <strong>'+esc(p.opts[p.correct])+'</strong>')+'</li>';}).join('')+'</ul>'
+      +'<div class="explain">'+M.explain(q)+'</div>'
+      +'<button type="button" class="btn primary" id="nextBtn">'+(last?'Voir le bilan':'Suivant →')+'</button></div>';
+    $('nextBtn').addEventListener('click',next);
+    $('nextBtn').focus();
+  }
+}
+function partsKey(e){
+  if(e.key==='Enter'){const b=$('partsOk');if(b&&!b.disabled){e.preventDefault();finishParts();}return;}
+  let i=-1;
+  if(/^[1-4]$/.test(e.key))i=parseInt(e.key,10)-1;
+  else if(/^[a-dA-D]$/.test(e.key))i='abcd'.indexOf(e.key.toLowerCase());
+  if(i<0)return;
+  const secs=document.querySelectorAll('#qChoices .part');
+  for(let j=0;j<secs.length;j++){
+    if(!secs[j].querySelector('.pc.sel')){const b=secs[j].querySelectorAll('.pc')[i];if(b){e.preventDefault();selectPart(b);}return;}
+  }
 }
 
 /* ---------- Bilan ---------- */
@@ -1123,11 +1358,17 @@ $('progHome').addEventListener('click',goHome);
 $('progReset').addEventListener('click',function(){confirmClick(this,'Confirmer l’effacement ?',function(){store.set('hist',[]);store.set('book',[]);showProgress();updateBookBtn();});});
 $('quitBtn').addEventListener('click',function(){confirmClick(this,'Confirmer ?',goHome);});
 $('levelSeg').addEventListener('change',updateHint);
-$('qChoices').addEventListener('click',function(e){const b=e.target.closest('button.choice');if(b&&S.state==='answering')finish({choice:parseInt(b.dataset.i,10)});});
+$('qChoices').addEventListener('click',function(e){
+  const b=e.target.closest('button.choice');
+  if(b&&b.classList.contains('pc')){selectPart(b);return;}
+  if(e.target.closest('#partsOk')){finishParts();return;}
+  if(b&&S.state==='answering')finish({choice:parseInt(b.dataset.i,10)});
+});
 document.addEventListener('keydown',function(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if($('quiz').hidden)return;
   if(S.state==='feedback'&&e.key==='Enter'){e.preventDefault();next();return;}
+  if(S.state==='answering'&&MODES[S.qs[S.i].m].parts){partsKey(e);return;}
   if(S.state==='answering'){
     let i=-1;
     if(/^[1-4]$/.test(e.key))i=parseInt(e.key,10)-1;

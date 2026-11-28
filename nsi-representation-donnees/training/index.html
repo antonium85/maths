@@ -94,6 +94,24 @@ pre.col{font:14px/1.45 var(--mono);background:var(--bg);border:1px solid var(--l
 .choice:disabled{cursor:default;color:var(--text)}
 .choice.right{border-color:var(--ok);background:var(--ok-soft)}
 .choice.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.parts{display:block}
+.part{margin:0 0 18px}
+.plabel{margin:0 0 8px}
+.pchoices{display:grid;gap:8px}
+.choice.sel{border-color:var(--accent);background:var(--accent-soft)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.pv{list-style:none;margin:6px 0 10px;padding:0}
+.pv li{margin:3px 0}
+.qs{margin:.7rem 0 0;padding-left:1.3rem}
+.qs li{margin:.35rem 0}
+.nfig{display:block;width:100%;max-width:380px;height:auto;margin:10px auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--text)}
+.nfig text{fill:var(--text);font:600 13px var(--mono,ui-monospace,Menlo,monospace)}
+.nfig text.lbl{fill:var(--muted);font-size:11px}
+.nfig .bc{fill:var(--surface);stroke:var(--line);stroke-width:1.4}
+.nfig .bc.on{fill:var(--accent);stroke:var(--accent)}
+.nfig text.bt{font-size:18px}
+.nfig text.on{fill:var(--accent-ink)}
+.err .nfig{max-width:260px;margin-left:0}
 .ltr{display:inline-block;min-width:1.4em;opacity:.6;font-family:system-ui,sans-serif;font-size:.85rem;font-weight:700;margin-right:8px}
 .fb{margin-top:14px;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
 .fb.ok{background:var(--ok-soft);border-color:var(--ok)}
@@ -300,7 +318,147 @@ const QCM={
 };
 function mode(def){return Object.assign({},QCM,def);}
 
-const MODE_KEYS=['bin2dec','dec2bin','hex','capacite','addition','relatif','virgule','ieee','ascii','python','cours'];
+/* ---------- Problème type bac (plusieurs parties sur un même énoncé) ---------- */
+const WORDS=['MER','SEL','BUS','RUE','VIN','PAS','ROI','LOI','AIR','EAU','OUI','NON'];
+/* Schémas : bits et poids, couleur RVB, caractères ASCII. */
+function bitFig(v,w){
+  const s=toBin(v,w),cw=w===4?52:38,W=20+w*cw;
+  let g='';
+  for(let i=0;i<w;i++){
+    const on=s.charAt(i)==='1',x=10+i*cw,wt=Math.pow(2,w-1-i);
+    g+='<text class="lbl" x="'+(x+(cw-4)/2)+'" y="18" text-anchor="middle">'+wt+'</text>';
+    g+='<rect class="bc'+(on?' on':'')+'" x="'+x+'" y="26" width="'+(cw-4)+'" height="34" rx="6"/>';
+    g+='<text class="bt'+(on?' on':'')+'" x="'+(x+(cw-4)/2)+'" y="49" text-anchor="middle">'+s.charAt(i)+'</text>';
+  }
+  return '<svg class="nfig" style="max-width:'+Math.round(W*1.6)+'px" viewBox="0 0 '+W+' 70" role="img" aria-label="Les '+w+' bits de '+s+', chacun au-dessus de son poids">'+g+'</svg>';
+}
+function rgbFig(r,g,b){
+  let s='<rect x="10" y="10" width="64" height="86" rx="10" fill="rgb('+r+','+g+','+b+')" stroke="currentColor" stroke-opacity=".35"/>';
+  [[r,'R','#d6455d'],[g,'V','#3aa66a'],[b,'B','#3f7ae0']].forEach(function(c,i){
+    const y=14+i*30,w=Math.round(c[0]/255*190);
+    s+='<text class="lbl" x="88" y="'+(y+11)+'">'+c[1]+'</text><rect x="104" y="'+y+'" width="190" height="16" rx="4" fill="currentColor" fill-opacity=".1"/><rect x="104" y="'+y+'" width="'+Math.max(w,2)+'" height="16" rx="4" fill="'+c[2]+'"/>';
+    s+='<text x="300" y="'+(y+12)+'">'+hexOf(c[0],2)+' = '+c[0]+'</text>';
+  });
+  return '<svg class="nfig" viewBox="0 0 380 106" role="img" aria-label="Couleur #'+hexOf(r,2)+hexOf(g,2)+hexOf(b,2)+' : rouge '+r+', vert '+g+', bleu '+b+'">'+s+'</svg>';
+}
+function asciiFig(word){
+  const cw=56,W=20+word.length*cw;
+  let g='';
+  word.split('').forEach(function(ch,i){
+    const x=10+i*cw,c=ch.charCodeAt(0);
+    g+='<rect class="bc" x="'+x+'" y="8" width="'+(cw-6)+'" height="78" rx="8"/><text class="bt" x="'+(x+(cw-6)/2)+'" y="34" text-anchor="middle">'+ch+'</text>';
+    g+='<text x="'+(x+(cw-6)/2)+'" y="56" text-anchor="middle">'+hexOf(c,2)+'</text><text class="lbl" x="'+(x+(cw-6)/2)+'" y="76" text-anchor="middle">'+c+'</text>';
+  });
+  return '<svg class="nfig" style="max-width:'+Math.round(W*1.6)+'px" viewBox="0 0 '+W+' 94" role="img" aria-label="Caractères '+word.split('').join(', ')+' avec leur code hexadécimal et décimal">'+g+'</svg>';
+}
+
+function bacGen(L){
+  const lv=L.key==='facile'?0:(L.key==='moyen'?1:2),kind=pick([['octet'],['octet','rgb','ascii'],['octet','rgb','ascii']][lv]);
+  if(kind==='octet'){
+    if(lv===0)return {m:'bac',kind:kind,lv:lv,w:4,v:rnd(6,15)};
+    return {m:'bac',kind:kind,lv:lv,w:8,v:lv===1?rnd(130,250):pick([rnd(129,254),rnd(129,254),rnd(1,126)])};
+  }
+  if(kind==='rgb')return {m:'bac',kind:kind,lv:lv,r:rnd(16,250),g:rnd(16,250),b:rnd(16,250),W:pick([100,200,300,640]),H:pick([50,100,200,480])};
+  return {m:'bac',kind:kind,lv:lv,word:pick(WORDS)};
+}
+function bacPartsGen(q){
+  const num=function(ok,vals,min,fill){return mkOpts(String(ok),numCands(vals,ok,String,min),fill||function(){return String(Math.max(1,ok+rnd(-9,9)));});};
+  if(q.kind==='octet'){
+    const v=q.v,w=q.w,s=toBin(v,w);
+    const dec=num(v,[parseInt(rev(s),2),Math.pow(2,w)-1-v,v+1,v-1,2*v,Math.floor(v/2)],0);
+    const hxw=w/4,hex=mkOpts(hexOf(v,hxw),[hexOf(parseInt(rev(s),2),hxw),hexOf(Math.pow(2,w)-1-v,hxw),hexOf((v+1)%Math.pow(2,w),hxw),hxw===2?hexOf(((v&15)<<4)|(v>>4),2):hexOf(v-1,1),String(v)].filter(function(x){return x!==hexOf(v,hxw);}),function(){return hexOf(rnd(1,Math.pow(2,w)-1),hxw);});
+    if(w===4)return [dec,hex,mkOpts('16',['8','15','4','32','256'],function(){return String(rnd(5,40));})];
+    const sv=sgn(v,8);
+    const rel=mkOpts(fmtInt(sv),numCands([v,-(v&127),v-255,sv+1,-sv,sv-1],sv,fmtInt),function(){return fmtInt(rnd(-127,127));});
+    const parts=[dec,hex,rel];
+    if(q.lv===1){
+      const nx=toBin(v+1,8),ok=grp(nx);
+      parts.push(Object.assign(mkOpts(ok,[grp(flip(nx,7)),grp(rev(nx)),gb(v-1,8),grp(flip(nx,6)),grp(toBin((v+2)&255,8))],function(){return grp(flip(nx,rnd(0,7)));}),{mono:true}));
+    }else{
+      const op=(256-v)&255,ok=gb(op,8);
+      parts.push(Object.assign(mkOpts(ok,[gb(255-v,8),gb(v,8),grp(rev(toBin(op,8))),gb((op+1)&255,8),gb((op+255)&255,8)],function(){return grp(flip(toBin(op,8),rnd(0,7)));}),{mono:true}));
+    }
+    return parts;
+  }
+  if(q.kind==='rgb'){
+    const R=q.r,G=q.g,Bv=q.b;
+    const pr=num(R,[G,Bv,(parseInt(hexOf(R,2),10)||R+1),((R&15)<<4)|(R>>4),255-R,R+16],0);
+    const pg=Object.assign(mkOpts(gb(G,8),[gb(R,8),gb(Bv,8),gb(255-G,8),grp(rev(toBin(G,8))),grp(flip(toBin(G,8),rnd(0,7)))],function(){return grp(flip(toBin(G,8),rnd(0,7)));}),{mono:true});
+    const pc=mkOpts(fmtInt(16777216),[fmtInt(768),fmtInt(65536),fmtInt(16581375),fmtInt(765),fmtInt(256)],function(){return fmtInt(rnd(1000,99999));});
+    const parts=[pr,pg,pc];
+    if(q.lv>=2){const n=q.W*q.H*3;parts.push(mkOpts(fmtInt(n),[fmtInt(q.W*q.H),fmtInt(q.W*q.H*24),fmtInt(q.W*q.H*8),fmtInt(q.W*q.H*4),fmtInt(q.W*q.H*3*8)],function(){return fmtInt(n+rnd(1,9)*q.W);}));}
+    return parts;
+  }
+  const w=q.word,c=w.charCodeAt.bind(w),hx=function(i){return hexOf(c(i),2);};
+  const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  const p1=mkOpts(w.charAt(0),[String.fromCharCode(c(0)-1),String.fromCharCode(c(0)+1),w.charAt(0).toLowerCase(),hx(0).charAt(1),String.fromCharCode(c(0)+16)].filter(function(x){return /^[A-Za-z]$/.test(x);}),function(){return pick(letters);});
+  const p2=num(c(2),[parseInt(hx(2),10),c(2)+1,c(2)-1,c(2)+32,c(2)-64],1);
+  const lo=hexOf(c(1)+32,2),p3=mkOpts(lo,[hx(1),hexOf(c(1)-32,2),hexOf(c(1)+16,2),hexOf(c(1)+31,2),hexOf(c(1)+33,2)],function(){return hexOf(rnd(48,122),2);});
+  const bits=num(24,[3,21,8,12,32,27],1);
+  return [p1,p2,p3,bits];
+}
+function bacLabels(q){
+  if(q.kind==='octet'){
+    if(q.w===4)return [{label:'Quelle est la valeur décimale de ce quartet, lu comme un entier non signé ?',short:'Valeur décimale'},{label:'Quelle est son écriture hexadécimale (1 chiffre) ?',short:'Hexadécimal'},{label:'Combien de valeurs différentes peut-on représenter avec 4 bits ?',short:'Capacité sur 4 bits'}];
+    const L=[{label:'Quelle est la valeur décimale de cet octet, lu comme un entier non signé ?',short:'Valeur non signée'},{label:'Quelle est son écriture hexadécimale ?',short:'Hexadécimal'},{label:'Quelle valeur représente-t-il en complément à 2 sur 8 bits (entier relatif) ?',short:'Entier relatif'}];
+    L.push(q.lv===1?{label:'On ajoute 1 à cet octet : quel est le résultat, sur 8 bits ?',short:'Octet + 1'}:{label:'Quelle est la représentation sur 8 bits, en complément à 2, de l’opposé de la valeur de la question 3 ?',short:'Opposé en C2'});
+    return L;
+  }
+  if(q.kind==='rgb'){
+    const L=[{label:'Quelle est la valeur décimale de la composante rouge (les deux premiers chiffres hexadécimaux) ?',short:'Rouge en décimal'},{label:'Quelle est la valeur de la composante verte, en binaire sur 8 bits ?',short:'Vert en binaire'},{label:'Combien de couleurs différentes peut-on coder avec 3 octets (un par composante) ?',short:'Nombre de couleurs'}];
+    if(q.lv>=2)L.push({label:'Une image de '+q.W+' × '+q.H+' pixels est codée avec ce format (3 octets par pixel), sans compression. Quelle est sa taille en octets ?',short:'Taille de l’image'});
+    return L;
+  }
+  return [{label:'Quelle lettre est codée par le premier octet ('+hexOf(q.word.charCodeAt(0),2)+') ?',short:'Première lettre'},{label:'Quel est le code ASCII, en décimal, du dernier octet ('+hexOf(q.word.charCodeAt(2),2)+') ?',short:'Code du dernier octet'},{label:'Quel est le code hexadécimal de la version minuscule du deuxième caractère ('+q.word.charAt(1)+') ?',short:'Minuscule en hexa'},{label:'Combien de bits occupe ce message de 3 caractères, à raison d’un octet par caractère ?',short:'Taille du message'}];
+}
+function bacParts(q){const L=bacLabels(q);return q.parts.map(function(p,j){return {label:L[j].label,short:L[j].short,opts:p.opts,correct:p.correct,mono:p.mono};});}
+function bacPrompt(q){
+  if(q.kind==='octet')return q.w===4
+    ?'Un capteur envoie le quartet '+bm(gb(q.v,4),2)+'.'
+    :'Un capteur envoie l’octet '+bm(gb(q.v,8),2)+'.';
+  if(q.kind==='rgb')return 'Une page web utilise la couleur '+bm('#'+hexOf(q.r,2)+hexOf(q.g,2)+hexOf(q.b,2),16)+' : les trois octets donnent les composantes rouge, verte et bleue.';
+  return 'Un message de trois caractères est transmis sous la forme des octets (en hexadécimal) '+bm([0,1,2].map(function(i){return hexOf(q.word.charCodeAt(i),2);}).join(' '),16)+', en code ASCII.';
+}
+function bacExplain(q){
+  const S=function(n){return '<strong>'+n+'.</strong> ';},B=function(s){return '<strong>'+s+'</strong>';};
+  if(q.kind==='octet'){
+    const v=q.v,w=q.w,s=toBin(v,w),pows=[],vals=[];
+    for(let i=0;i<w;i++)if(s.charAt(i)==='1'){pows.push(pw(w-1-i));vals.push(Math.pow(2,w-1-i));}
+    let t=S(1)+'Chaque 1 vaut son poids : '+pows.join(' + ')+' = '+vals.join(' + ')+' = '+B(v)+'.<br>'
+      +S(2)+'On regroupe par 4 bits : '+gb(v,w)+' → '+hexOf(v,w/4)+' (chaque quartet donne un chiffre hexadécimal) : '+B(hexOf(v,w/4))+'.<br>';
+    if(w===4)return t+S(3)+'Avec 4 bits : 2<sup>4</sup> = '+B(16)+' valeurs (de 0 à 15).'+bitFig(v,w);
+    const sv=sgn(v,8);
+    t+=S(3)+'Le bit de poids fort vaut 1 : le nombre est négatif. En complément à 2, on retranche 2<sup>8</sup> = 256 : '+v+' − 256 = '+B(fmtInt(sv))+'.<br>';
+    if(q.lv===1)t+=S(4)+v+' + 1 = '+(v+1)+' → '+B(gb(v+1,8))+' sur 8 bits.';
+    else t+=S(4)+'Opposé de '+fmtInt(sv)+' = '+fmtInt(-sv)+' ; en complément à 2 : on inverse tous les bits ('+gb(255-v,8)+') puis on ajoute 1 : '+B(gb((256-v)&255,8))+'.';
+    return t+bitFig(v,8);
+  }
+  if(q.kind==='rgb'){
+    let t=S(1)+'Le code est #'+hexOf(q.r,2)+hexOf(q.g,2)+hexOf(q.b,2)+' : rouge = '+hexOf(q.r,2)+' = '+hexOf(q.r,2).charAt(0)+' × 16 + '+hexOf(q.r,2).charAt(1)+' = '+B(q.r)+'.<br>'
+      +S(2)+'Vert = '+hexOf(q.g,2)+' : chaque chiffre hexadécimal donne 4 bits : '+B(gb(q.g,8))+'.<br>'
+      +S(3)+'3 octets = 24 bits : 2<sup>24</sup> = '+B(fmtInt(16777216))+' couleurs.';
+    if(q.lv>=2)t+='<br>'+S(4)+q.W+' × '+q.H+' = '+fmtInt(q.W*q.H)+' pixels, 3 octets chacun : '+B(fmtInt(q.W*q.H*3))+' octets.';
+    return t+rgbFig(q.r,q.g,q.b);
+  }
+  const w=q.word,c=function(i){return w.charCodeAt(i);};
+  return S(1)+'0x'+hexOf(c(0),2)+' = '+c(0)+' : le code '+c(0)+' est la lettre '+B(w.charAt(0))+'.<br>'
+    +S(2)+'0x'+hexOf(c(2),2)+' = '+hexOf(c(2),2).charAt(0)+' × 16 + '+hexOf(c(2),2).charAt(1)+' = '+B(c(2))+' (et non '+hexOf(c(2),2)+' lu en décimal).<br>'
+    +S(3)+'En ASCII, la minuscule s’obtient en ajoutant 32 (0x20) : '+c(1)+' + 32 = '+(c(1)+32)+' = 0x'+hexOf(c(1)+32,2)+' : '+B(hexOf(c(1)+32,2))+' (lettre '+w.charAt(1).toLowerCase()+').<br>'
+    +S(4)+'3 caractères × 8 bits = '+B(24)+' bits.'
+    +asciiFig(w);
+}
+const BAC_MODE={
+  label:'Problème type bac',desc:'Un même énoncé, plusieurs questions : un octet (décimal, hexadécimal, complément à 2), une couleur RVB, un message ASCII.',target:{facile:70,moyen:110,difficile:150},
+  gen:function(L){const q=bacGen(L);q.parts=bacPartsGen(q);return q;},
+  prompt:bacPrompt,
+  parts:bacParts,
+  solve:function(q){return {sel:q.parts.map(function(p){return p.correct;})};},
+  check:function(q,ans){return !!ans.sel&&ans.sel.length===q.parts.length&&ans.sel.every(function(c,j){return c===q.parts[j].correct;});},
+  answer:function(q){return bacParts(q).map(function(p){return p.short+' : '+p.opts[p.correct];}).join(' ; ');},
+  explain:bacExplain
+};
+
+const MODE_KEYS=['bin2dec','dec2bin','hex','capacite','addition','relatif','virgule','ieee','ascii','python','bac','cours'];
 const MODES={
 
   /* ---------- Binaire → décimal ---------- */
@@ -965,6 +1123,7 @@ const BANK=[
  [3,'En pratique, combien de mémoire occupe un caractère ASCII ?','1 octet : le 8<sup>e</sup> bit ne sert pas à coder le caractère',['7 bits exactement','2 octets','4 octets'],'Même si 7 bits suffisent pour les 128 caractères, chaque caractère occupe un octet en mémoire.']
 ];
 
+MODES.bac=mode(BAC_MODE);
 function targetFor(q){return MODES[q.m].target[q.level||'moyen'];}
 function qKey(q){return JSON.stringify(q,function(k,v){return (k==='opts'||k==='correct')?undefined:v;});}
 /* ==LOGIC-END== */
@@ -1060,6 +1219,12 @@ function showQuestion(){
   pr.innerHTML=M.prompt(q);
   $('feedback').innerHTML='';
   const cbox=$('qChoices');cbox.innerHTML='';
+  if(M.parts){
+    buildParts(q,M);
+    S.state='answering';S.qStart=performance.now();tick();
+    pr.setAttribute('tabindex','-1');pr.focus({preventScroll:true});
+    return;
+  }
   M.choices(q).forEach(function(t,i){
     const b=document.createElement('button');b.type='button';b.className='choice'+(M.mono?' mono':'')+(M.txt?' txt':'');b.dataset.i=String(i);
     b.innerHTML='<span class="ltr" aria-hidden="true">'+'ABCD'.charAt(i)+'</span>'+(M.txt?t:esc(t));
@@ -1122,6 +1287,81 @@ function next(){
   S.i++;
   if(S.i>=S.qs.length)return endSession();
   showQuestion();
+}
+
+/* ---------- Problème en plusieurs parties (une série de QCM sur un même énoncé) ---------- */
+/* Un mode « parts » fournit M.parts(q) = [{label, short, opts, correct, mono?}] : chaque partie est un QCM, la question est réussie si toutes les parties le sont. */
+const PARTS_ESC_GIVEN=true;
+function buildParts(q,M){
+  const box=$('qChoices');box.innerHTML='';
+  M.parts(q).forEach(function(p,j){
+    const sec=document.createElement('div');sec.className='part';sec.dataset.j=String(j);
+    sec.innerHTML='<p class="plabel"><strong>'+(j+1)+'.</strong> '+p.label+'</p>';
+    const grp=document.createElement('div');grp.className='pchoices';grp.setAttribute('role','group');grp.setAttribute('aria-label','Partie '+(j+1));
+    p.opts.forEach(function(t,i){
+      const b=document.createElement('button');b.type='button';b.className='choice pc'+(p.mono?' mono':'');b.dataset.j=String(j);b.dataset.i=String(i);
+      b.innerHTML='<span class="ltr" aria-hidden="true">'+'ABCD'.charAt(i)+'</span>'+esc(t);
+      b.setAttribute('aria-label','Partie '+(j+1)+', réponse '+'ABCD'.charAt(i)+' : '+t);
+      grp.appendChild(b);
+    });
+    sec.appendChild(grp);box.appendChild(sec);
+  });
+  const act=document.createElement('div');act.className='actions';
+  act.innerHTML='<button type="button" class="btn primary" id="partsOk" disabled>Valider</button><span class="hint" id="partsHint">Choisis une réponse pour chaque partie (touches A à D).</span>';
+  box.appendChild(act);
+}
+function selectPart(b){
+  if(S.state!=='answering')return;
+  Array.prototype.forEach.call(b.parentNode.querySelectorAll('.pc'),function(x){x.classList.remove('sel');x.setAttribute('aria-pressed','false');});
+  b.classList.add('sel');b.setAttribute('aria-pressed','true');
+  const all=document.querySelectorAll('#qChoices .part').length===document.querySelectorAll('#qChoices .pc.sel').length;
+  $('partsOk').disabled=!all;
+  if(all)$('partsHint').textContent='Tout est choisi : valide (touche Entrée).';
+}
+function finishParts(){
+  if(S.state!=='answering')return;
+  const q=S.qs[S.i],P=MODES[q.m].parts(q);
+  const sel=P.map(function(p,j){const b=document.querySelector('#qChoices .part[data-j="'+j+'"] .pc.sel');return b?parseInt(b.dataset.i,10):-1;});
+  if(sel.indexOf(-1)>=0)return;
+  finishP(sel);
+}
+function finishP(sel){
+  S.state='feedback';
+  const q=S.qs[S.i],M=MODES[q.m],P=M.parts(q);
+  const dt=(performance.now()-S.qStart)/1000;S.active+=dt;
+  const flags=P.map(function(p,j){return sel[j]===p.correct;}),ok=flags.every(Boolean),nOk=flags.filter(Boolean).length;
+  const given=P.map(function(p,j){return p.short+' : '+p.opts[sel[j]];}).join(' ; ');
+  S.results.push({q:q,ok:ok,given:PARTS_ESC_GIVEN?esc(given):given,dt:dt});
+  updateBook(q,ok);
+  Array.prototype.forEach.call(document.querySelectorAll('#qChoices .pc'),function(b){
+    const j=parseInt(b.dataset.j,10),i=parseInt(b.dataset.i,10);
+    b.disabled=true;b.classList.remove('sel');
+    if(i===P[j].correct)b.classList.add('right');else if(i===sel[j])b.classList.add('wrong');
+  });
+  $('partsOk').disabled=true;
+  const last=S.i===S.qs.length-1,over=dt>targetFor(q)?' · plus long que l’objectif ('+targetFor(q)+' s)':'';
+  if(ok){
+    $('feedback').innerHTML='<div class="fb ok"><p><strong>✓ Correct</strong> : '+P.length+' parties sur '+P.length+(S.timed?' · '+dt.toFixed(1)+' s'+over:'')+'</p></div>';
+    S.autoNext=setTimeout(next,1800);
+  }else{
+    $('feedback').innerHTML='<div class="fb bad"><p><strong>✗ '+nOk+' partie'+(nOk>1?'s':'')+' juste'+(nOk>1?'s':'')+' sur '+P.length+'.</strong></p><ul class="pv">'
+      +P.map(function(p,j){return '<li>'+(flags[j]?'✓':'✗')+' '+esc(p.short)+' : '+(flags[j]?esc(p.opts[p.correct]):'<s>'+esc(p.opts[sel[j]])+'</s> → <strong>'+esc(p.opts[p.correct])+'</strong>')+'</li>';}).join('')+'</ul>'
+      +'<div class="explain">'+M.explain(q)+'</div>'
+      +'<button type="button" class="btn primary" id="nextBtn">'+(last?'Voir le bilan':'Suivant →')+'</button></div>';
+    $('nextBtn').addEventListener('click',next);
+    $('nextBtn').focus();
+  }
+}
+function partsKey(e){
+  if(e.key==='Enter'){const b=$('partsOk');if(b&&!b.disabled){e.preventDefault();finishParts();}return;}
+  let i=-1;
+  if(/^[1-4]$/.test(e.key))i=parseInt(e.key,10)-1;
+  else if(/^[a-dA-D]$/.test(e.key))i='abcd'.indexOf(e.key.toLowerCase());
+  if(i<0)return;
+  const secs=document.querySelectorAll('#qChoices .part');
+  for(let j=0;j<secs.length;j++){
+    if(!secs[j].querySelector('.pc.sel')){const b=secs[j].querySelectorAll('.pc')[i];if(b){e.preventDefault();selectPart(b);}return;}
+  }
 }
 
 /* ---------- Bilan ---------- */
@@ -1242,11 +1482,17 @@ $('progHome').addEventListener('click',goHome);
 $('progReset').addEventListener('click',function(){confirmClick(this,'Confirmer l’effacement ?',function(){store.set('hist',[]);store.set('book',[]);showProgress();updateBookBtn();});});
 $('quitBtn').addEventListener('click',function(){confirmClick(this,'Confirmer ?',goHome);});
 $('levelSeg').addEventListener('change',updateHint);
-$('qChoices').addEventListener('click',function(e){const b=e.target.closest('button.choice');if(b&&S.state==='answering')finish({choice:parseInt(b.dataset.i,10)});});
+$('qChoices').addEventListener('click',function(e){
+  const b=e.target.closest('button.choice');
+  if(b&&b.classList.contains('pc')){selectPart(b);return;}
+  if(e.target.closest('#partsOk')){finishParts();return;}
+  if(b&&S.state==='answering')finish({choice:parseInt(b.dataset.i,10)});
+});
 document.addEventListener('keydown',function(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if($('quiz').hidden)return;
   if(S.state==='feedback'&&e.key==='Enter'){e.preventDefault();next();return;}
+  if(S.state==='answering'&&MODES[S.qs[S.i].m].parts){partsKey(e);return;}
   if(S.state==='answering'){
     let i=-1;
     if(/^[1-4]$/.test(e.key))i=parseInt(e.key,10)-1;
