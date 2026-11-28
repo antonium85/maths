@@ -127,6 +127,26 @@ sub{font-size:.72em;line-height:0}
 .graph text{fill:var(--text);font:700 15px system-ui,sans-serif}
 .graph text.gt{font:600 12.5px system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 .graph text.gr{fill:var(--accent);font:700 13px system-ui,sans-serif}
+.graph.wide{max-width:380px}
+.graph .gl.hl{stroke:var(--accent);stroke-width:3.4}
+.graph .dm{opacity:.3}
+.graph text.gt.hl{fill:var(--accent);font-weight:800}
+.graph .bx{fill:var(--surface);stroke:var(--muted);stroke-width:1.4}
+.graph .bx.hl{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.4}
+.graph .bs1{fill:var(--accent)}
+.graph .bs2{fill:var(--muted);opacity:.5}
+.graph text.fc{font:600 12px system-ui,sans-serif}
+.graph .ovt{text-decoration:overline}
+.tbl td.fav{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.tbl td.uni{background:var(--accent-soft)}
+.tbl td.dim{opacity:.35}
+.tbl td.tot{box-shadow:inset 0 0 0 2px var(--accent);font-weight:700}
+.card .tablewrap{margin:8px 0 12px}
+.legend{color:var(--muted);font-size:.85rem;margin:6px 0 0}
+.legend .sw{display:inline-block;width:.8em;height:.8em;border-radius:3px;border:1px solid var(--accent);vertical-align:-1px;margin:0 2px 0 8px}
+.legend .sw:first-child{margin-left:0}
+.legend .sw.fav{background:var(--accent)}
+.legend .sw.uni{background:var(--accent-soft)}
 .lhs{display:flex;align-items:center;gap:6px;min-width:0}
 a.home{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:40px;padding:0 12px 0 9px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);text-decoration:none;font-weight:600;font-size:.9rem}
 a.home:hover{border-color:var(--accent);color:var(--accent)}
@@ -345,17 +365,22 @@ function numMode(o){
   M.fields=function(q){return o.labels(q).map(function(l){return {label:l};});};
   M.solve=function(q){return {vals:o.vals(q).map(fmtP)};};
   M.check=function(q,ans){const v=o.vals(q);return v.every(function(f,i){return eqProb(parseNum(ans.vals[i]),f);});};
-  M.answer=function(q){const v=o.vals(q),l=o.labels(q);return v.map(function(f,i){return l[i]+' '+fmtBoth(f);}).join(' ; ');};
+  M.answer=function(q){const v=o.vals(q),l=(o.alabels||o.labels)(q);return v.map(function(f,i){return l[i]+' '+fmtBoth(f);}).join(' ; ');};
   return M;
 }
 
 /* ---------- Tableaux d'effectifs ---------- */
 const TCTX=[
-  {intro:'Un lycée compte {N} élèves.',who:'On choisit un élève au hasard.',A:'l’élève est une fille',B:'l’élève est demi-pensionnaire',ra:'Filles',rn:'Garçons',cb:'Demi-pensionnaires',cn:'Externes'},
-  {intro:'Une enquête porte sur {N} clients d’un magasin.',who:'On choisit un client au hasard.',A:'le client a plus de 40 ans',B:'le client a acheté en ligne',ra:'Plus de 40 ans',rn:'40 ans ou moins',cb:'Achat en ligne',cn:'Achat en magasin'},
-  {intro:'Un essai clinique porte sur {N} patients atteints d’une maladie.',who:'On choisit un patient au hasard.',A:'le patient a reçu le traitement',B:'le patient est guéri',ra:'Traités',rn:'Non traités',cb:'Guéris',cn:'Non guéris'},
-  {intro:'Une salle de sport compte {N} adhérents.',who:'On choisit un adhérent au hasard.',A:'l’adhérent a un abonnement annuel',B:'l’adhérent vient le week-end',ra:'Abonnement annuel',rn:'Autre abonnement',cb:'Vient le week-end',cn:'Ne vient pas le week-end'},
-  {intro:'Une entreprise emploie {N} salariés.',who:'On choisit un salarié au hasard.',A:'le salarié est cadre',B:'le salarié télétravaille',ra:'Cadres',rn:'Non-cadres',cb:'Télétravail',cn:'Présentiel'}
+  {intro:'Un lycée compte {N} élèves.',who:'On choisit un élève au hasard.',A:'l’élève est une fille',B:'l’élève est demi-pensionnaire',ra:'Filles',rn:'Garçons',cb:'Demi-pensionnaires',cn:'Externes',
+   noun:'l’élève',pr:[['est une fille','est un garçon'],['est demi-pensionnaire','est externe']]},
+  {intro:'Une enquête porte sur {N} clients d’un magasin.',who:'On choisit un client au hasard.',A:'le client a plus de 40 ans',B:'le client a acheté en ligne',ra:'Plus de 40 ans',rn:'40 ans ou moins',cb:'Achat en ligne',cn:'Achat en magasin',
+   noun:'le client',pr:[['a plus de 40 ans','a 40 ans ou moins'],['a acheté en ligne','a acheté en magasin']]},
+  {intro:'Un essai clinique porte sur {N} patients atteints d’une maladie.',who:'On choisit un patient au hasard.',A:'le patient a reçu le traitement',B:'le patient est guéri',ra:'Traités',rn:'Non traités',cb:'Guéris',cn:'Non guéris',
+   noun:'le patient',pr:[['a reçu le traitement','n’a pas reçu le traitement'],['est guéri','n’est pas guéri']]},
+  {intro:'Une salle de sport compte {N} adhérents.',who:'On choisit un adhérent au hasard.',A:'l’adhérent a un abonnement annuel',B:'l’adhérent vient le week-end',ra:'Abonnement annuel',rn:'Autre abonnement',cb:'Vient le week-end',cn:'Ne vient pas le week-end',
+   noun:'l’adhérent',pr:[['a un abonnement annuel','a un autre abonnement'],['vient le week-end','ne vient pas le week-end']]},
+  {intro:'Une entreprise emploie {N} salariés.',who:'On choisit un salarié au hasard.',A:'le salarié est cadre',B:'le salarié télétravaille',ra:'Cadres',rn:'Non-cadres',cb:'Télétravail',cn:'Présentiel',
+   noun:'le salarié',pr:[['est cadre','n’est pas cadre'],['télétravaille','travaille en présentiel']]}
 ];
 /* c = [[A∩B, A∩B̄], [Ā∩B, Ā∩B̄]] ; un événement est [variable (0 = A, 1 = B), complémentaire (0/1)]. */
 function tcount(c,es){
@@ -368,13 +393,31 @@ function tcount(c,es){
 }
 function tN(c){return c[0][0]+c[0][1]+c[1][0]+c[1][1];}
 function evS(e){return E(e[0]===0?'A':'B',e[1]);}
-function tableHTML(q){
+/* Surlignage : fav = cases favorables (numérateur), uni = cases possibles (dénominateur), les autres sont grisées ; tot = total mis en évidence. */
+function tCells(es){
+  const out=[];
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){const idx=[i,j];if(es.every(function(e){return idx[e[0]]===e[1];}))out.push([i,j]);}
+  return out;
+}
+function tHl(q){
+  const a=q.ask,all=tCells([]);
+  if(a.t==='p'||a.t==='i')return {fav:tCells(a.e),uni:all,tot:'N'};
+  if(a.t==='u')return {fav:all.filter(function(c){return c[0]===0||c[1]===0;}),uni:all,tot:'N'};
+  return {fav:tCells(a.e),uni:tCells([a.e[0]]),tot:a.e[0]};
+}
+function tableHTML(q,hl){
   const C=TCTX[q.ctx],c=q.c,N=tN(c);
   const rt=[c[0][0]+c[0][1],c[1][0]+c[1][1]],ct=[c[0][0]+c[1][0],c[0][1]+c[1][1]];
+  const has=function(list,i,j){return list.some(function(x){return x[0]===i&&x[1]===j;});};
+  const td=function(i,j){
+    const k=hl?(has(hl.fav,i,j)?' class="fav"':(has(hl.uni,i,j)?' class="uni"':' class="dim"')):'';
+    return '<td'+k+'>'+c[i][j]+'</td>';
+  };
+  const tt=function(v,on){return '<td'+(hl&&on?' class="tot"':'')+'>'+v+'</td>';};
   let h='<div class="tablewrap"><table class="tbl"><thead><tr><th></th><th>'+C.cb+'</th><th>'+C.cn+'</th>'+(q.tot?'<th>Total</th>':'')+'</tr></thead><tbody>';
-  h+='<tr><th scope="row">'+C.ra+'</th><td>'+c[0][0]+'</td><td>'+c[0][1]+'</td>'+(q.tot?'<td>'+rt[0]+'</td>':'')+'</tr>';
-  h+='<tr><th scope="row">'+C.rn+'</th><td>'+c[1][0]+'</td><td>'+c[1][1]+'</td>'+(q.tot?'<td>'+rt[1]+'</td>':'')+'</tr>';
-  if(q.tot)h+='<tr><th scope="row">Total</th><td>'+ct[0]+'</td><td>'+ct[1]+'</td><td>'+N+'</td></tr>';
+  h+='<tr><th scope="row">'+C.ra+'</th>'+td(0,0)+td(0,1)+(q.tot?tt(rt[0],hl&&hl.tot&&hl.tot[0]===0&&hl.tot[1]===0):'')+'</tr>';
+  h+='<tr><th scope="row">'+C.rn+'</th>'+td(1,0)+td(1,1)+(q.tot?tt(rt[1],hl&&hl.tot&&hl.tot[0]===0&&hl.tot[1]===1):'')+'</tr>';
+  if(q.tot)h+='<tr><th scope="row">Total</th>'+tt(ct[0],hl&&hl.tot&&hl.tot[0]===1&&hl.tot[1]===0)+tt(ct[1],hl&&hl.tot&&hl.tot[0]===1&&hl.tot[1]===1)+tt(N,hl&&hl.tot==='N')+'</tr>';
   return h+'</tbody></table></div>';
 }
 function tableGen(lv){
@@ -404,6 +447,14 @@ function tVal(q){
   if(a.t==='u')return F(tcount(c,[[0,0]])+tcount(c,[[1,0]])-tcount(c,[[0,0],[1,0]]),N);
   return F(tcount(c,a.e),tcount(c,[a.e[0]]));
 }
+function tEvTxt(C,e){return C.noun+' '+C.pr[e[0]][e[1]];}
+function tAskText(q){
+  const C=TCTX[q.ctx],a=q.ask;
+  if(a.t==='p')return 'Calcule la probabilité de l’événement « '+tEvTxt(C,a.e[0])+' ».';
+  if(a.t==='i')return 'Calcule la probabilité de l’événement « '+C.noun+' '+C.pr[0][a.e[0][1]]+' et '+C.pr[1][a.e[1][1]]+' ».';
+  if(a.t==='u')return 'Calcule la probabilité de l’événement « '+C.noun+' '+C.pr[0][0]+' ou '+C.pr[1][0]+' » (l’un au moins des deux).';
+  return 'Sachant que « '+tEvTxt(C,a.e[0])+' », calcule la probabilité de « '+tEvTxt(C,a.e[1])+' ».';
+}
 function tLabel(q){
   const a=q.ask;
   if(a.t==='p')return PP(evS(a.e[0]));
@@ -411,7 +462,7 @@ function tLabel(q){
   if(a.t==='u')return PP('A ∪ B');
   return PQ(evS(a.e[0]),evS(a.e[1]));
 }
-function tExplain(q){
+function tExplainCore(q){
   const c=q.c,N=tN(c),a=q.ask,v=tVal(q),nm=function(n){return '<strong>'+n+'</strong>';};
   let t='';
   if(!q.tot){
@@ -432,6 +483,12 @@ function tExplain(q){
     +'Avec la formule : P('+cap(evS(a.e[0]),evS(a.e[1]))+') / P('+evS(a.e[0])+') = ('+nI+'/'+N+') / ('+nc+'/'+N+') = '+nI+'/'+nc+'.';
 }
 
+function tExplain(q){
+  const hl=tHl(q),leg='<p class="legend"><span class="sw fav"></span> cas favorables (numérateur) <span class="sw uni"></span> cas possibles (dénominateur)</p>';
+  const C=TCTX[q.ctx];
+  return 'En notation (A : « '+C.A+' », B : « '+C.B+' ») : <strong>'+tLabel(q)+'</strong>.<br>'+tExplainCore(q)+tableHTML({ctx:q.ctx,c:q.c,tot:true},hl)+leg;
+}
+
 /* ---------- Arbres pondérés (figure) ---------- */
 function svgT(x,y,t,c,cls,anchor){
   let s='<text x="'+x+'" y="'+y+'"'+(cls?' class="'+cls+'"':'')+' text-anchor="'+(anchor||'middle')+'">'+t+'</text>';
@@ -443,24 +500,28 @@ function treeVals(q){
   return {pa:pa,pna:fcomp(pa),b1:b1,nb1:fcomp(b1),b2:b2,nb2:fcomp(b2),
     ab:fmul(pa,b1),anb:fmul(pa,fcomp(b1)),nab:fmul(fcomp(pa),b2),nanb:fmul(fcomp(pa),fcomp(b2))};
 }
-/* nm = lettres des deux niveaux, show = clés affichées (les autres sont des « ? »), leaves = clés des feuilles affichées à droite. */
-function treeFig(nm,v,show,leaves,alt){
+/* nm = lettres des deux niveaux, show = clés affichées (les autres sont des « ? »), leaves = clés des feuilles affichées à droite,
+   hl = feuilles dont on surligne le chemin (les autres branches sont atténuées). */
+const TREE_PATH={ab:['pa','b1'],anb:['pa','nb1'],nab:['pna','b2'],nanb:['pna','nb2']};
+function treeFig(nm,v,show,leaves,alt,hl){
   const X1=140,X2=262,Y1=[52,158],Y2=[26,78,132,184];
+  const hk=[];(hl||[]).forEach(function(l){TREE_PATH[l].forEach(function(k){if(hk.indexOf(k)<0)hk.push(k);});});
+  const cl=function(base,k){return hl&&hl.length?base+(hk.indexOf(k)>=0?' hl':' dm'):base;};
   let g='';
-  function ln(x1,y1,x2,y2){g+='<line class="gl" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';}
-  function lab(x,y,k){g+='<text class="gt" x="'+x+'" y="'+(y+4)+'" text-anchor="middle">'+(show.indexOf(k)>=0?fmtP(v[k]):'?')+'</text>';}
+  function ln(x1,y1,x2,y2,k){g+='<line class="'+cl('gl',k)+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';}
+  function lab(x,y,k){g+='<text class="'+cl('gt',k)+'" x="'+x+'" y="'+(y+4)+'" text-anchor="middle">'+(show.indexOf(k)>=0?fmtP(v[k]):'?')+'</text>';}
   g+='<circle class="gp" cx="22" cy="105" r="4"/>';
-  ln(26,103,X1-12,Y1[0]);ln(26,107,X1-12,Y1[1]);
+  ln(26,103,X1-12,Y1[0],'pa');ln(26,107,X1-12,Y1[1],'pna');
   lab((26+X1-12)/2-4,(103+Y1[0])/2,'pa');lab((26+X1-12)/2-4,(107+Y1[1])/2,'pna');
   const ks=[['b1','nb1'],['b2','nb2']],ls=['ab','anb','nab','nanb'];
   for(let i=0;i<2;i++){
-    ln(X1+12,Y1[i],X2-12,Y2[2*i]);ln(X1+12,Y1[i],X2-12,Y2[2*i+1]);
+    ln(X1+12,Y1[i],X2-12,Y2[2*i],ks[i][0]);ln(X1+12,Y1[i],X2-12,Y2[2*i+1],ks[i][1]);
     lab((X1+X2)/2,(Y1[i]+Y2[2*i])/2,ks[i][0]);lab((X1+X2)/2,(Y1[i]+Y2[2*i+1])/2,ks[i][1]);
     g+=svgT(X1,Y1[i]+5,nm[0],i===1,'gn');
     for(let j=0;j<2;j++){
-      const y=Y2[2*i+j];
+      const y=Y2[2*i+j],lk=ls[2*i+j];
       g+=svgT(X2,y+5,nm[1],j===1,'gn');
-      if(leaves.indexOf(ls[2*i+j])>=0)g+='<text class="gr" x="'+(X2+16)+'" y="'+(y+5)+'">'+fmtP(v[ls[2*i+j]])+'</text>';
+      if(leaves.indexOf(lk)>=0)g+='<text class="'+(hl&&hl.length?'gr'+(hl.indexOf(lk)>=0?' hl':' dm'):'gr')+'" x="'+(X2+16)+'" y="'+(y+5)+'">'+fmtP(v[lk])+'</text>';
     }
   }
   return '<svg class="graph" viewBox="0 0 340 210" role="img" aria-label="'+alt+'">'+g+'</svg>';
@@ -468,19 +529,19 @@ function treeFig(nm,v,show,leaves,alt){
 
 /* ---------- Données d'énoncés : maladie / pièces / courriels ---------- */
 const PCTX=[
-  {c:'M',e:'T',
+  {c:'M',e:'T',pop:'individus',
    defs:'On note M l’événement « l’individu est porteur de la maladie » et T l’événement « le test est positif ».',
    intro:function(p,s,y,comp){return 'Dans une population, '+p+NB+'% des individus sont porteurs d’une maladie. Un test est positif pour '+s+NB+'% des porteurs et '+(comp?'négatif pour '+(100-y)+NB+'% des non-porteurs.':'positif pour '+y+NB+'% des non-porteurs.');},
    qE:'la probabilité que le test soit positif',qnE:'la probabilité que le test soit négatif',
    bpos:'Un individu choisi au hasard a un test positif. Quelle est la probabilité qu’il soit porteur de la maladie ?',
    bneg:'Un individu choisi au hasard a un test négatif. Quelle est la probabilité qu’il ne soit pas porteur de la maladie ?'},
-  {c:'A',e:'D',
+  {c:'A',e:'D',pop:'pièces',
    defs:'On note A l’événement « la pièce vient de la machine 1 » et D l’événement « la pièce est défectueuse ».',
    intro:function(p,s,y,comp){return 'Une usine fabrique des pièces avec deux machines. La machine 1 produit '+p+NB+'% des pièces, dont '+s+NB+'% sont défectueuses. Parmi les pièces de la machine 2, '+(comp?(100-y)+NB+'% sont conformes.':y+NB+'% sont défectueuses.');},
    qE:'la probabilité qu’une pièce soit défectueuse',qnE:'la probabilité qu’une pièce soit conforme',
    bpos:'Une pièce choisie au hasard est défectueuse. Quelle est la probabilité qu’elle vienne de la machine 1 ?',
    bneg:'Une pièce choisie au hasard est conforme. Quelle est la probabilité qu’elle vienne de la machine 2 ?'},
-  {c:'S',e:'F',
+  {c:'S',e:'F',pop:'courriels',
    defs:'On note S l’événement « le courriel est un spam » et F l’événement « le filtre classe le courriel comme spam ».',
    intro:function(p,s,y,comp){return p+NB+'% des courriels reçus sont des spams. Un filtre classe comme spam '+s+NB+'% des spams et '+(comp?'laisse passer '+(100-y)+NB+'% des courriels légitimes.':'classe aussi comme spam '+y+NB+'% des courriels légitimes.');},
    qE:'la probabilité qu’un courriel soit classé comme spam',qnE:'la probabilité qu’un courriel ne soit pas classé comme spam',
@@ -494,10 +555,10 @@ function pVals(q){
   const cnE=fmul(p,fcomp(s)),ncnE=fmul(np,fcomp(y)),pnE=fadd(cnE,ncnE);
   return {p:p,s:s,y:y,np:np,cE:cE,ncE:ncE,pE:pE,cnE:cnE,ncnE:ncnE,pnE:pnE};
 }
-function pTree(q,show,leaves){
+function pTree(q,show,leaves,hl){
   const C=PCTX[q.ctx],v=pVals(q);
   const t={pa:v.p,pna:v.np,b1:v.s,nb1:fcomp(v.s),b2:v.y,nb2:fcomp(v.y),ab:v.cE,anb:v.cnE,nab:v.ncE,nanb:v.ncnE};
-  return treeFig([C.c,C.e],t,show,leaves,'Arbre pondéré complet : '+C.c+' puis '+C.e);
+  return treeFig([C.c,C.e],t,show,leaves,'Arbre pondéré complet : '+C.c+' puis '+C.e,hl);
 }
 function pGen(lv,bayes){
   const ctx=rnd(0,PCTX.length-1);
@@ -523,6 +584,31 @@ function pExplainTree(q){
   if(q.comp)t+='Piège : on donne '+(100-q.y)+NB+'% pour le cas contraire, donc '+PQ(ov(C.c),C.e)+' = 1 − '+fmtP(fcomp(v.y))+' = '+fmtP(v.y)+'.<br>';
   else t+=PQ(ov(C.c),C.e)+' = '+fmtP(v.y)+'.<br>';
   return t;
+}
+
+/* Fréquences naturelles : 10 000 personnes, donc tous les effectifs sont entiers (p % × s % × 10 000 = p × s). */
+function bigN(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,NB);}
+function freqCounts(q){return {C:100*q.p,nC:100*(100-q.p),CE:q.p*q.s,CnE:q.p*(100-q.s),nCE:(100-q.p)*q.y,nCnE:(100-q.p)*(100-q.y)};}
+function freqFig(q){
+  const C=PCTX[q.ctx],n=freqCounts(q),pos=q.ask!=='neg';
+  let g='';
+  function box(x,y,w,h,on,letter,comp,count){
+    g+='<rect class="bx'+(on?' hl':'')+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7"/>';
+    g+=svgT(x+w/2,y+17,letter,comp,'gn');
+    g+='<text class="fc" x="'+(x+w/2)+'" y="'+(y+h-8)+'" text-anchor="middle">'+bigN(count)+'</text>';
+  }
+  function ln(x1,y1,x2,y2){g+='<line class="gl" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';}
+  g+='<rect class="bx" x="100" y="6" width="160" height="32" rx="7"/><text class="fc" x="180" y="27" text-anchor="middle">'+bigN(10000)+' '+C.pop+'</text>';
+  ln(180,38,100,76);ln(180,38,260,76);
+  box(25,76,150,44,false,C.c,false,n.C);box(185,76,150,44,false,C.c,true,n.nC);
+  ln(100,120,50,160);ln(100,120,135,160);ln(260,120,225,160);ln(260,120,310,160);
+  box(12,160,76,44,pos,C.e,false,n.CE);box(97,160,76,44,!pos,C.e,true,n.CnE);
+  box(187,160,76,44,pos,C.e,false,n.nCE);box(272,160,76,44,!pos,C.e,true,n.nCnE);
+  const a=pos?n.CE:n.nCnE,b=pos?n.nCE:n.CnE,tot=a+b,W=340,w1=Math.max(2,Math.round(W*a/tot));
+  g+='<text class="fc" x="10" y="226">'+(pos?'Cas où '+C.e+' est réalisé':'Cas où <tspan class="ovt">'+C.e+'</tspan> est réalisé')+' : '+bigN(tot)+'</text>';
+  g+='<rect class="bs1" x="10" y="233" width="'+w1+'" height="20"/><rect class="bs2" x="'+(10+w1)+'" y="233" width="'+(W-w1)+'" height="20"/>';
+  g+='<text class="fc" x="'+(10+w1/2)+'" y="269" text-anchor="middle">'+bigN(a)+' viennent de '+(pos?C.c:'<tspan class="ovt">'+C.c+'</tspan>')+'</text>';
+  return '<svg class="graph wide" viewBox="0 0 360 278" role="img" aria-label="Fréquences naturelles sur 10 000 '+C.pop+'">'+g+'</svg>';
 }
 
 /* ---------- Univers pour les dénombrements (dé, urne, cartes) ---------- */
@@ -687,8 +773,9 @@ const TOTAL=numMode({
     const s=neg?fcomp(v.s):v.s,y=neg?fcomp(v.y):v.y;
     return pExplainTree(q)
       +'Formule des probabilités totales : P('+X+') = P('+cap(C.c,X)+') + P('+cap(ov(C.c),X)+').<br>'
-      +'P('+X+') = '+dot(v.p,s)+' + '+dot(v.np,y)+' = '+fmtP(a)+' + '+fmtP(b)+' = <strong>'+fmtP(r)+'</strong>.'
-      +pTree(q,['pa','pna','b1','nb1','b2','nb2'],['ab','anb','nab','nanb']);
+      +'P('+X+') = '+dot(v.p,s)+' + '+dot(v.np,y)+' = '+fmtP(a)+' + '+fmtP(b)+' = <strong>'+fmtP(r)+'</strong>.<br>'
+      +'Les deux chemins qui mènent à '+X+' sont en couleur : '+C.c+' → '+X+' et '+ov(C.c)+' → '+X+'. On additionne leurs probabilités.'
+      +pTree(q,['pa','pna','b1','nb1','b2','nb2'],['ab','anb','nab','nanb'],neg?['anb','nanb']:['ab','nab']);
   }
 });
 
@@ -700,16 +787,22 @@ const BAYES=numMode({
   labels(q){const C=PCTX[q.ctx];return [q.ask==='pos'?PQ(C.e,C.c)+' =':PQ(ov(C.e),ov(C.c))+' ='];},
   prompt(q){const C=PCTX[q.ctx];return pIntro(q)+' '+(q.ask==='pos'?C.bpos:C.bneg);},
   explain(q){
-    const C=PCTX[q.ctx],v=pVals(q),pos=q.ask==='pos';
+    const C=PCTX[q.ctx],v=pVals(q),pos=q.ask==='pos',n=freqCounts(q);
     const E1=pos?C.e:ov(C.e),C1=pos?C.c:ov(C.c);
     const num=pos?v.cE:v.ncnE,den=pos?v.pE:v.pnE,res=fdiv(num,den);
     const p1=pos?v.p:v.np,s1=pos?v.s:fcomp(v.y),p2=pos?v.np:v.p,y1=pos?v.y:fcomp(v.s);
-    return pExplainTree(q)
+    const a=pos?n.CE:n.nCnE,tot=pos?n.CE+n.nCE:n.nCnE+n.CnE;
+    return '<strong>En fréquences naturelles</strong> : imaginons '+bigN(10000)+' '+C.pop+'.<br>'
+      +'• '+bigN(n.C)+' vérifient '+C.c+' ('+q.p+NB+'%), dont '+bigN(n.CE)+' vérifient '+C.e+' ('+q.s+NB+'%).<br>'
+      +'• '+bigN(n.nC)+' vérifient '+ov(C.c)+' ('+(100-q.p)+NB+'%), dont '+bigN(n.nCE)+' vérifient '+C.e+' ('+q.y+NB+'%).<br>'
+      +'Parmi les '+bigN(tot)+' cas où '+E1+' est réalisé, '+bigN(a)+' viennent de '+C1+' : '+PQ(E1,C1)+' = '+bigN(a)+' / '+bigN(tot)+' = <strong>'+fmtBoth(res)+'</strong>.'
+      +freqFig(q)
+      +'<strong>Avec les formules</strong> (même calcul sur des probabilités) :<br>'
+      +pExplainTree(q)
       +'On cherche '+PQ(E1,C1)+' = P('+cap(C1,E1)+') / P('+E1+').<br>'
       +'Numérateur : P('+cap(C1,E1)+') = '+dot(p1,s1)+' = '+fmtP(num)+'.<br>'
       +'Dénominateur (probabilités totales) : P('+E1+') = '+dot(p1,s1)+' + '+dot(p2,y1)+' = '+fmtP(den)+'.<br>'
-      +PQ(E1,C1)+' = '+fmtP(num)+' / '+fmtP(den)+' = <strong>'+fmtBoth(res)+'</strong>.'
-      +pTree(q,['pa','pna','b1','nb1','b2','nb2'],['ab','anb','nab','nanb']);
+      +PQ(E1,C1)+' = '+fmtP(num)+' / '+fmtP(den)+' = <strong>'+fmtBoth(res)+'</strong>.';
   }
 });
 
@@ -1032,11 +1125,12 @@ const COURSM={
 const MODE_KEYS=['table','formula','tree','total','bayes','indep','calcind','repet','bern','cours'];
 const MODES={
   table:numMode({
-    label:'Tableau d’effectifs',desc:'Lire P(A), P(A ∩ B) et '+PQ('A','B')+' dans un tableau croisé.',target:{facile:30,moyen:45,difficile:60},
+    label:'Tableau d’effectifs',desc:'Proportions, « et », « ou » et « sachant que » à partir d’un tableau croisé.',target:{facile:30,moyen:45,difficile:60},
     gen(L){return {m:'table',ctx:rnd(0,TCTX.length-1),c:tableGen(L.lv),tot:L.lv<2,ask:tAsk(L.lv)};},
     vals:function(q){return [tVal(q)];},
-    labels:function(q){return [tLabel(q)+' ='];},
-    prompt(q){const C=TCTX[q.ctx];return C.intro.replace('{N}',tN(q.c))+' '+C.who+' On note A l’événement « '+C.A+' » et B l’événement « '+C.B+' ».'+tableHTML(q)+'Calcule '+m(tLabel(q))+'.';},
+    labels:function(){return ['Probabilité ='];},
+    alabels:function(q){return [tLabel(q)+' ='];},
+    prompt(q){const C=TCTX[q.ctx];return C.intro.replace('{N}',tN(q.c))+' '+C.who+tableHTML(q)+tAskText(q);},
     explain:tExplain
   }),
   formula:FORMULA,
@@ -1064,8 +1158,8 @@ const store=(function(){
   try{localStorage.setItem('__t','1');localStorage.removeItem('__t');}catch(e){ok=false;}
   return {
     ok:ok,
-    get(k,d){try{const v=ok?localStorage.getItem('pc1:'+k):mem[k];return v==null?d:JSON.parse(v);}catch(e){return d;}},
-    set(k,v){const s=JSON.stringify(v);try{if(ok)localStorage.setItem('pc1:'+k,s);else mem[k]=s;}catch(e){mem[k]=s;}}
+    get(k,d){try{const v=ok?localStorage.getItem('pc2:'+k):mem[k];return v==null?d:JSON.parse(v);}catch(e){return d;}},
+    set(k,v){const s=JSON.stringify(v);try{if(ok)localStorage.setItem('pc2:'+k,s);else mem[k]=s;}catch(e){mem[k]=s;}}
   };
 })();
 
