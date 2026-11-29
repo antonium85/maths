@@ -76,9 +76,14 @@ details.card li{margin:.25rem 0}
 .prompt{margin:0 0 14px;font-size:1.05rem}
 .prompt:focus{outline:none}
 .math{font-family:var(--math);font-size:1.35em;white-space:nowrap}
-.field{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+/* Réponse attendue : peut contenir plusieurs valeurs ou une phrase, elle revient à la ligne entre les valeurs. */
+.math.ans{white-space:normal}
+.ans .nw{white-space:nowrap}
+/* Intitulé et champ sur une ligne ; si le champ deviendrait trop étroit, il passe dessous. */
+.field{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0 0 10px}
 .field label{min-width:7.5rem;font-weight:600}
-.field input{flex:1;min-width:0;font:inherit;font-size:1.2rem;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--text);min-height:48px}
+#qFields.stacked .field input{flex-basis:100%}
+.field input{flex:1 1 7rem;min-width:0;font:inherit;font-size:1.2rem;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--text);min-height:48px}
 .field input:focus{border-color:var(--accent)}
 .field input[readonly]{opacity:.8}
 .choices{display:grid;gap:10px;margin-bottom:10px}
@@ -119,6 +124,12 @@ sub{font-size:.72em;line-height:0}
 .rh{color:var(--muted);font-size:.88rem}
 .tbl td{text-align:center}
 .tbl th[scope=row]{white-space:nowrap}
+@media(max-width:520px){
+  .tbl{font-size:.82rem}
+  .tbl th,.tbl td{padding:6px 4px}
+  .fb{padding:10px}
+  .tbl th[scope=row]{white-space:normal}
+}
 .graph{display:block;width:100%;max-width:340px;height:auto;margin:10px auto;background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .err .graph{max-width:240px;margin-left:0}
 .graph .gl{stroke:var(--muted);stroke-width:1.6;fill:none}
@@ -394,21 +405,21 @@ function numMode(o){
   M.fields=function(q){return o.labels(q).map(function(l){return {label:l};});};
   M.solve=function(q){return {vals:o.vals(q).map(fmtP)};};
   M.check=function(q,ans){const v=o.vals(q);return v.every(function(f,i){return eqProb(parseNum(ans.vals[i]),f);});};
-  M.answer=function(q){const v=o.vals(q),l=(o.alabels||o.labels)(q);return v.map(function(f,i){return l[i]+' '+fmtBoth(f);}).join(' ; ');};
+  M.answer=function(q){const v=o.vals(q),l=(o.alabels||o.labels)(q);return v.map(function(f,i){return '<span class="nw">'+l[i]+'</span> <span class="nw">'+fmtBoth(f)+'</span>';}).join(' ; ');};
   return M;
 }
 
 /* ---------- Tableaux d'effectifs ---------- */
 const TCTX=[
-  {intro:'Un lycée compte {N} élèves.',who:'On choisit un élève au hasard.',A:'l’élève est une fille',B:'l’élève est demi-pensionnaire',ra:'Filles',rn:'Garçons',cb:'Demi-pensionnaires',cn:'Externes',
+  {intro:'Un lycée compte {N} élèves.',who:'On choisit un élève au hasard.',A:'l’élève est une fille',B:'l’élève est demi-pensionnaire',ra:'Filles',rn:'Garçons',cb:'Demi-pension',cn:'Externat',
    noun:'l’élève',pr:[['est une fille','est un garçon'],['est demi-pensionnaire','est externe']]},
   {intro:'Une enquête porte sur {N} clients d’un magasin.',who:'On choisit un client au hasard.',A:'le client a plus de 40 ans',B:'le client a acheté en ligne',ra:'Plus de 40 ans',rn:'40 ans ou moins',cb:'Achat en ligne',cn:'Achat en magasin',
    noun:'le client',pr:[['a plus de 40 ans','a 40 ans ou moins'],['a acheté en ligne','a acheté en magasin']]},
   {intro:'Un essai clinique porte sur {N} patients atteints d’une maladie.',who:'On choisit un patient au hasard.',A:'le patient a reçu le traitement',B:'le patient est guéri',ra:'Traités',rn:'Non traités',cb:'Guéris',cn:'Non guéris',
    noun:'le patient',pr:[['a reçu le traitement','n’a pas reçu le traitement'],['est guéri','n’est pas guéri']]},
-  {intro:'Une salle de sport compte {N} adhérents.',who:'On choisit un adhérent au hasard.',A:'l’adhérent a un abonnement annuel',B:'l’adhérent vient le week-end',ra:'Abonnement annuel',rn:'Autre abonnement',cb:'Vient le week-end',cn:'Ne vient pas le week-end',
+  {intro:'Une salle de sport compte {N} adhérents.',who:'On choisit un adhérent au hasard.',A:'l’adhérent a un abonnement annuel',B:'l’adhérent vient le week-end',ra:'Abonnement annuel',rn:'Autre abonnement',cb:'Week-end',cn:'Pas le week-end',
    noun:'l’adhérent',pr:[['a un abonnement annuel','a un autre abonnement'],['vient le week-end','ne vient pas le week-end']]},
-  {intro:'Une entreprise emploie {N} salariés.',who:'On choisit un salarié au hasard.',A:'le salarié est cadre',B:'le salarié télétravaille',ra:'Cadres',rn:'Non-cadres',cb:'Télétravail',cn:'Présentiel',
+  {intro:'Une entreprise emploie {N} salariés.',who:'On choisit un salarié au hasard.',A:'le salarié est cadre',B:'le salarié télétravaille',ra:'Cadres',rn:'Non-cadres',cb:'À distance',cn:'Sur site',
    noun:'le salarié',pr:[['est cadre','n’est pas cadre'],['télétravaille','travaille en présentiel']]},
   {intro:'Un sondage porte sur {N} habitants d’une ville.',who:'On choisit un habitant au hasard.',A:'l’habitant a moins de 30 ans',B:'l’habitant va travailler à vélo',ra:'Moins de 30 ans',rn:'30 ans ou plus',cb:'À vélo',cn:'Autre moyen',
    noun:'l’habitant',pr:[['a moins de 30 ans','a 30 ans ou plus'],['va travailler à vélo','ne va pas travailler à vélo']]},
@@ -447,9 +458,11 @@ function tableHTML(q,hl){
     return '<td'+k+'>'+c[i][j]+'</td>';
   };
   const tt=function(v,on){return '<td'+(hl&&on?' class="tot"':'')+'>'+v+'</td>';};
-  let h='<div class="tablewrap"><table class="tbl"><thead><tr><th></th><th>'+C.cb+'</th><th>'+C.cn+'</th>'+(q.tot?'<th>Total</th>':'')+'</tr></thead><tbody>';
-  h+='<tr><th scope="row">'+C.ra+'</th>'+td(0,0)+td(0,1)+(q.tot?tt(rt[0],hl&&hl.tot&&hl.tot[0]===0&&hl.tot[1]===0):'')+'</tr>';
-  h+='<tr><th scope="row">'+C.rn+'</th>'+td(1,0)+td(1,1)+(q.tot?tt(rt[1],hl&&hl.tot&&hl.tot[0]===0&&hl.tot[1]===1):'')+'</tr>';
+  /* <wbr> : sur mobile, un en-tête comme « Demi-pensionnaires » peut revenir à la ligne après le trait d'union. */
+  const hd=function(s){return s.replace(/-/g,'-<wbr>');};
+  let h='<div class="tablewrap"><table class="tbl"><thead><tr><th></th><th>'+hd(C.cb)+'</th><th>'+hd(C.cn)+'</th>'+(q.tot?'<th>Total</th>':'')+'</tr></thead><tbody>';
+  h+='<tr><th scope="row">'+hd(C.ra)+'</th>'+td(0,0)+td(0,1)+(q.tot?tt(rt[0],hl&&hl.tot&&hl.tot[0]===0&&hl.tot[1]===0):'')+'</tr>';
+  h+='<tr><th scope="row">'+hd(C.rn)+'</th>'+td(1,0)+td(1,1)+(q.tot?tt(rt[1],hl&&hl.tot&&hl.tot[0]===0&&hl.tot[1]===1):'')+'</tr>';
   if(q.tot)h+='<tr><th scope="row">Total</th>'+tt(ct[0],hl&&hl.tot&&hl.tot[0]===1&&hl.tot[1]===0)+tt(ct[1],hl&&hl.tot&&hl.tot[0]===1&&hl.tot[1]===1)+tt(N,hl&&hl.tot==='N')+'</tr>';
   return h+'</tbody></table></div>';
 }
@@ -660,7 +673,9 @@ function freqFig(q){
   const a=pos?n.CE:n.nCnE,b=pos?n.nCE:n.CnE,tot=a+b,W=340,w1=Math.max(2,Math.round(W*a/tot));
   g+='<text class="fc" x="10" y="226">'+(pos?'Cas où '+C.e+' est réalisé':'Cas où <tspan class="ovt">'+C.e+'</tspan> est réalisé')+' : '+bigN(tot)+'</text>';
   g+='<rect class="bs1" x="10" y="233" width="'+w1+'" height="20"/><rect class="bs2" x="'+(10+w1)+'" y="233" width="'+(W-w1)+'" height="20"/>';
-  g+='<text class="fc" x="'+(10+w1/2)+'" y="269" text-anchor="middle">'+bigN(a)+' viennent de '+(pos?C.c:'<tspan class="ovt">'+C.c+'</tspan>')+'</text>';
+  /* Libellé centré sous la partie colorée, mais ramené dans le dessin quand cette partie est étroite (largeur estimée à 6,6 px par caractère). */
+  const lw=(String(a).length+16)*6.6/2,lx=Math.min(Math.max(10+w1/2,10+lw),350-lw);
+  g+='<text class="fc" x="'+lx+'" y="269" text-anchor="middle">'+bigN(a)+' viennent de '+(pos?C.c:'<tspan class="ovt">'+C.c+'</tspan>')+'</text>';
   return '<svg class="graph wide" viewBox="0 0 360 278" role="img" aria-label="Fréquences naturelles sur 10 000 '+C.pop+'">'+g+'</svg>';
 }
 
@@ -1504,6 +1519,8 @@ function targetFor(q){return MODES[q.m].target[q.level||'moyen'];}
 /* ------------------------------------------------------------------ */
 const $=id=>document.getElementById(id);
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+/* Espaces insécables de la typographie française : « et » ne restent pas seuls en bout ou en début de ligne, ni ? ! ; : en début de ligne. */
+function typo(s){return String(s).replace(/« /g,'«'+NB).replace(/ »/g,NB+'»').replace(/ ([?!;:])/g,NB+'$1');}
 function fmtTime(sec){sec=Math.round(sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
 
 const store=(function(){
@@ -1587,7 +1604,7 @@ function showQuestion(){
   $('qNum').textContent='Question '+(S.i+1)+' / '+S.qs.length;
   $('qMode').textContent=M.label;
   $('pfill').style.width=(S.i/S.qs.length*100)+'%';
-  $('qPrompt').innerHTML=M.prompt(q);
+  $('qPrompt').innerHTML=typo(M.prompt(q));
   $('formMsg').textContent='';$('feedback').innerHTML='';
   const fl=M.fields?M.fields(q):null;
   const box=$('qFields');box.innerHTML='';
@@ -1598,12 +1615,13 @@ function showQuestion(){
       box.appendChild(d);
     });
   }
+  stackFields();
   const ch=M.choices?M.choices(q):null;
   const cbox=$('qChoices');cbox.innerHTML='';
   if(ch){
     ch.forEach(function(t,i){
       const b=document.createElement('button');b.type='button';b.className='choice';b.dataset.i=String(i);
-      b.innerHTML='<span style="opacity:.6;font-family:system-ui,sans-serif;font-size:.85rem;margin-right:8px">'+(i+1)+'</span>'+t;
+      b.innerHTML='<span style="opacity:.6;font-family:system-ui,sans-serif;font-size:.85rem;margin-right:8px">'+(i+1)+'</span>'+typo(t);
       cbox.appendChild(b);
     });
   }
@@ -1614,6 +1632,13 @@ function showQuestion(){
   const first=box.querySelector('input');if(first)first.focus();
 }
 
+/* Si un champ a dû passer sous son intitulé (écran étroit), on place tous les champs dessous pour garder une colonne régulière. */
+function stackFields(){
+  const box=$('qFields');box.classList.remove('stacked');
+  const wrapped=Array.prototype.some.call(box.querySelectorAll('.field'),function(f){const l=f.querySelector('label'),i=f.querySelector('input');return l&&i&&i.offsetTop>l.offsetTop+l.offsetHeight/2;});
+  box.classList.toggle('stacked',wrapped);
+}
+window.addEventListener('resize',function(){if(!$('quiz').hidden)stackFields();});
 function tick(){
   if(S.state!=='answering')return;
   const now=performance.now(),qt=(now-S.qStart)/1000;
@@ -1674,12 +1699,22 @@ function finish(ans){
     $('feedback').innerHTML='<div class="fb ok"><p><strong>✓ Correct</strong>'+(S.timed?' · '+dt.toFixed(1)+' s'+over:'')+'</p></div>';
     S.autoNext=setTimeout(next,1500);
   }else{
-    $('feedback').innerHTML='<div class="fb bad"><p><strong>✗ Pas tout à fait.</strong> Réponse attendue : <span class="math" style="font-size:1.1em">'+M.answer(q)+'</span></p>'
-      +'<div class="explain">'+M.explain(q)+'</div>'
-      +'<button type="button" class="btn primary" id="nextBtn">'+(last?'Voir le bilan':'Suivant →')+'</button></div>';
+    $('feedback').innerHTML=fbBad(q,last);
     $('nextBtn').addEventListener('click',next);
     $('nextBtn').focus();
   }
+}
+function fbBad(q,last){
+  const M=MODES[q.m];
+  return typo('<div class="fb bad"><p><strong>✗ Pas tout à fait.</strong> Réponse attendue : <span class="math ans" style="font-size:1.1em">'+M.answer(q)+'</span></p>'
+    +'<div class="explain">'+M.explain(q)+'</div>'
+    +'<button type="button" class="btn primary" id="nextBtn">'+(last?'Voir le bilan':'Suivant →')+'</button></div>');
+}
+function errCard(r){
+  const M=MODES[r.q.m];
+  return typo('<div class="card err"><div>'+M.prompt(r.q)+'</div>'
+    +'<p style="margin:6px 0 0">Ta réponse : '+r.given+'<br>Attendu : <span class="math ans" style="font-size:1.05em">'+M.answer(r.q)+'</span></p>'
+    +'<details><summary>Voir la méthode</summary><div class="explain">'+M.explain(r.q)+'</div></details></div>');
 }
 function next(){
   if(S.state!=='feedback')return;
@@ -1716,12 +1751,7 @@ function endSession(){
   else m='Commence par la précision : refais les erreurs avant de chronométrer plus serré.';
   $('resMsg').textContent=m;
   const errs=S.results.filter(function(r){return !r.ok;});
-  $('resErrors').innerHTML=errs.length?'<h3>À retravailler ('+errs.length+')</h3>'+errs.map(function(r){
-    const M=MODES[r.q.m];
-    return '<div class="card err"><div>'+M.prompt(r.q)+'</div>'
-      +'<p style="margin:6px 0 0">Ta réponse : '+r.given+'<br>Attendu : <span class="math" style="font-size:1.05em">'+M.answer(r.q)+'</span></p>'
-      +'<details><summary>Voir la méthode</summary><div class="explain">'+M.explain(r.q)+'</div></details></div>';
-  }).join(''):'';
+  $('resErrors').innerHTML=errs.length?'<h3>À retravailler ('+errs.length+')</h3>'+errs.map(errCard).join(''):'';
   const act=$('resActions');act.innerHTML='';
   function btn(label,cls,fn){const b=document.createElement('button');b.type='button';b.className='btn '+cls;b.textContent=label;b.addEventListener('click',fn);act.appendChild(b);}
   if(errs.length)btn('Refaire les erreurs','primary',function(){begin('retry',errs.map(function(r){return JSON.parse(JSON.stringify(r.q));}),{});});
