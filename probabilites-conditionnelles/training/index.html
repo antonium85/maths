@@ -479,7 +479,11 @@ const TCTX=[
   {intro:'Un grand bocal contient {N} bonbons, acidulés ou non, à la fraise ou au citron.',who:'On prend un bonbon au hasard.',A:'le bonbon est acidulé',B:'le bonbon est à la fraise',ra:'Acidulés',rn:'Non acidulés',cb:'Fraise',cn:'Citron',
    noun:'le bonbon',pr:[['est acidulé','n’est pas acidulé'],['est à la fraise','est au citron']]},
   {intro:'Une boîte de jeu contient {N} jetons, ronds ou carrés, rouges ou noirs.',who:'On tire un jeton au hasard.',A:'le jeton est rond',B:'le jeton est rouge',ra:'Ronds',rn:'Carrés',cb:'Rouges',cn:'Noirs',
-   noun:'le jeton',pr:[['est rond','est carré'],['est rouge','est noir']]}
+   noun:'le jeton',pr:[['est rond','est carré'],['est rouge','est noir']]},
+  {intro:'Un aéroport a enregistré l’arrivée de {N} vols.',who:'On choisit un vol au hasard.',A:'le vol est un long-courrier',B:'le vol est arrivé à l’heure',ra:'Long-courriers',rn:'Autres vols',cb:'À l’heure',cn:'En retard',
+   noun:'le vol',pr:[['est un long-courrier','n’est pas un long-courrier'],['est arrivé à l’heure','est arrivé en retard']]},
+  {intro:'Une gare a enregistré l’arrivée de {N} trains.',who:'On choisit un train au hasard.',A:'le train est un TGV',B:'le train est arrivé en retard',ra:'TGV',rn:'TER',cb:'En retard',cn:'À l’heure',
+   noun:'le train',pr:[['est un TGV','est un TER'],['est arrivé en retard','est arrivé à l’heure']]}
 ];
 /* c = [[A∩B, A∩B̄], [Ā∩B, Ā∩B̄]] ; un événement est [variable (0 = A, 1 = B), complémentaire (0/1)]. */
 function tcount(c,es){
@@ -665,7 +669,31 @@ const PCTX=[
    intro:function(p,s,y,comp){return 'Dans une ville, il pleut '+p+NB+'% des matins. Quand il pleut, le bus est en retard '+s+NB+'% du temps ; quand il ne pleut pas, '+(comp?'il est à l’heure '+(100-y)+NB+'% du temps.':'il est en retard '+y+NB+'% du temps.');},
    qE:'la probabilité que le bus soit en retard un matin',qnE:'la probabilité que le bus soit à l’heure un matin',
    bpos:'Un matin choisi au hasard, le bus est en retard. Quelle est la probabilité qu’il pleuve ?',
-   bneg:'Un matin choisi au hasard, le bus est à l’heure. Quelle est la probabilité qu’il ne pleuve pas ?'}
+   bneg:'Un matin choisi au hasard, le bus est à l’heure. Quelle est la probabilité qu’il ne pleuve pas ?'},
+  {c:'I',e:'R',pop:'jours',ct:'il y a un incident sur la ligne',et:'le train est en retard',one:'un jour',
+   defs:'On choisit un jour au hasard. On note I l’événement « il y a un incident sur la ligne » et R l’événement « le train est en retard ».',
+   intro:function(p,s,y,comp){return 'Sur une ligne de train, il y a un incident (travaux, panne, signalisation) '+p+NB+'% des jours. Un jour d’incident, le train est en retard dans '+s+NB+'% des cas ; sans incident, '+(comp?'il est à l’heure dans '+(100-y)+NB+'% des cas.':'il est en retard dans '+y+NB+'% des cas.');},
+   qE:'la probabilité que le train soit en retard',qnE:'la probabilité que le train soit à l’heure',
+   bpos:'Un jour choisi au hasard, le train est en retard. Quelle est la probabilité qu’il y ait eu un incident sur la ligne ?',
+   bneg:'Un jour choisi au hasard, le train est à l’heure. Quelle est la probabilité qu’il n’y ait pas eu d’incident ?'},
+  {c:'T',e:'A',rare:true,pop:'vols',ct:'il y a une tempête',et:'le vol est annulé',one:'un vol',
+   defs:'On choisit un vol au hasard. On note T l’événement « il y a une tempête ce jour-là » et A l’événement « le vol est annulé ».',
+   intro:function(p,s,y,comp){return 'En hiver, une tempête touche un aéroport '+p+NB+'% des jours. Un jour de tempête, un vol est annulé dans '+s+NB+'% des cas ; sans tempête, '+(comp?'un vol est maintenu dans '+(100-y)+NB+'% des cas.':'un vol est annulé dans '+y+NB+'% des cas.');},
+   qE:'la probabilité qu’un vol soit annulé',qnE:'la probabilité qu’un vol soit maintenu',
+   bpos:'Un vol choisi au hasard est annulé. Quelle est la probabilité qu’il y ait eu une tempête ce jour-là ?',
+   bneg:'Un vol choisi au hasard est maintenu. Quelle est la probabilité qu’il n’y ait pas eu de tempête ce jour-là ?'},
+  {c:'R',e:'M',pop:'jours',ct:'le TER est en retard',et:'Inès rate son bus',one:'un jour',
+   defs:'On choisit un jour au hasard. On note R l’événement « le TER est en retard » et M l’événement « Inès rate son bus ».',
+   intro:function(p,s,y,comp){return 'Pour aller au travail, Inès prend un TER puis un bus. Le TER arrive en retard '+p+NB+'% des jours. Quand il est en retard, Inès rate son bus dans '+s+NB+'% des cas ; quand il est à l’heure, '+(comp?'elle attrape son bus dans '+(100-y)+NB+'% des cas.':'elle rate quand même son bus dans '+y+NB+'% des cas.');},
+   qE:'la probabilité qu’Inès rate son bus',qnE:'la probabilité qu’Inès attrape son bus',
+   bpos:'Un jour choisi au hasard, Inès a raté son bus. Quelle est la probabilité que le TER ait été en retard ?',
+   bneg:'Un jour choisi au hasard, Inès a attrapé son bus. Quelle est la probabilité que le TER ait été à l’heure ?'},
+  {c:'A',e:'R',pop:'vols',ct:'le vol est assuré par la compagnie A',et:'le vol arrive en retard',one:'un vol',
+   defs:'On choisit un vol au hasard. On note A l’événement « le vol est assuré par la compagnie A » et R l’événement « le vol arrive en retard ».',
+   intro:function(p,s,y,comp){return 'Dans un aéroport, '+p+NB+'% des vols sont assurés par la compagnie A, les autres par la compagnie B. '+s+NB+'% des vols de la compagnie A arrivent en retard ; pour la compagnie B, '+(comp?(100-y)+NB+'% des vols arrivent à l’heure.':y+NB+'% des vols arrivent en retard.');},
+   qE:'la probabilité qu’un vol arrive en retard',qnE:'la probabilité qu’un vol arrive à l’heure',
+   bpos:'Un vol choisi au hasard arrive en retard. Quelle est la probabilité qu’il soit assuré par la compagnie A ?',
+   bneg:'Un vol choisi au hasard arrive à l’heure. Quelle est la probabilité qu’il soit assuré par la compagnie B ?'}
 ];
 /* p = P(C), s = P_C(E), y = P_C̄(E) : en pourcentages, ou directement en fractions pour les énoncés à objets (q.obj défini). */
 function pF(q,k){return q.obj!==undefined?q[k]:pc(q[k]);}
@@ -1141,14 +1169,131 @@ const TREE=numMode({
   }
 });
 
+/* ---------- Partition en trois causes (transports) ----------
+   q.tri = contexte, q.a = P(C1), P(C2), P(C3) et q.r = P_Ci(E), en pourcentages ; q.rest : P(C3) n'est pas donnée (à déduire) ;
+   q.ci = cause visée par « probabilité d'une cause ». */
+const TRI=[
+  {L:['C','V','T'],e:'R',sorted:true,
+   intro:function(a,r,rest){return 'Un jour d’hiver, dans un aéroport, le temps est calme avec une probabilité de '+a[0]+NB+'%, le vent est fort avec une probabilité de '+a[1]+NB+'%'
+     +(rest?' ; sinon, il y a une tempête.':' et il y a une tempête avec une probabilité de '+a[2]+NB+'%.')
+     +' Un vol est retardé dans '+r[0]+NB+'% des cas par temps calme, '+r[1]+NB+'% des cas par vent fort et '+r[2]+NB+'% des cas en cas de tempête.';},
+   defs:'On choisit un vol au hasard. On note C, V et T les événements « le temps est calme », « le vent est fort » et « il y a une tempête », et R l’événement « le vol est retardé ».',
+   qE:'la probabilité qu’un vol soit retardé',qnE:'la probabilité qu’un vol ne soit pas retardé',
+   pos:'Un vol choisi au hasard est retardé.',neg:'Un vol choisi au hasard n’est pas retardé.',
+   subj:['que le temps soit calme ce jour-là','que le vent soit fort ce jour-là','qu’il y ait une tempête ce jour-là'],
+   rep:'On observe un vol par jour pendant trois jours, de façon indépendante. Un succès est « le vol est retardé ».'},
+  {L:['B','T','V'],e:'R',
+   intro:function(a,r,rest){return 'Dans un lycée, '+a[0]+NB+'% des élèves viennent en bus, '+a[1]+NB+'% en train'+(rest?' et les autres à vélo.':' et '+a[2]+NB+'% à vélo.')
+     +' Un matin, '+r[0]+NB+'% des élèves venus en bus arrivent en retard, ainsi que '+r[1]+NB+'% de ceux venus en train et '+r[2]+NB+'% de ceux venus à vélo.';},
+   defs:'On choisit un élève au hasard un matin. On note B, T et V les événements « l’élève vient en bus », « l’élève vient en train » et « l’élève vient à vélo », et R l’événement « l’élève arrive en retard ».',
+   qE:'la probabilité qu’un élève arrive en retard',qnE:'la probabilité qu’un élève arrive à l’heure',
+   pos:'Un élève choisi au hasard arrive en retard.',neg:'Un élève choisi au hasard arrive à l’heure.',
+   subj:['qu’il soit venu en bus','qu’il soit venu en train','qu’il soit venu à vélo'],
+   rep:'On choisit au hasard un élève par matin pendant trois matins, de façon indépendante. Un succès est « l’élève arrive en retard ».'},
+  {L:['A','B','C'],e:'R',
+   intro:function(a,r,rest){return 'Dans un aéroport, '+a[0]+NB+'% des vols sont assurés par la compagnie A, '+a[1]+NB+'% par la compagnie B'+(rest?' et les autres par la compagnie C.':' et '+a[2]+NB+'% par la compagnie C.')
+     +' Arrivent en retard : '+r[0]+NB+'% des vols de la compagnie A, '+r[1]+NB+'% de ceux de la compagnie B et '+r[2]+NB+'% de ceux de la compagnie C.';},
+   defs:'On choisit un vol au hasard. On note A, B et C les événements « le vol est assuré par la compagnie A » (de même pour B et C), et R l’événement « le vol arrive en retard ».',
+   qE:'la probabilité qu’un vol arrive en retard',qnE:'la probabilité qu’un vol arrive à l’heure',
+   pos:'Un vol choisi au hasard arrive en retard.',neg:'Un vol choisi au hasard arrive à l’heure.',
+   subj:['qu’il soit assuré par la compagnie A','qu’il soit assuré par la compagnie B','qu’il soit assuré par la compagnie C'],
+   rep:'On choisit trois vols au hasard, de façon indépendante. Un succès est « le vol arrive en retard ».'}
+];
+/* dec2 : P(E) doit avoir au plus deux décimales (pour le problème type bac, où l'on calcule 1 − q³). */
+function triGen(lv,bayes,dec2){
+  const ctx=rnd(0,TRI.length-1),C=TRI[ctx];
+  let a,r;
+  for(let t=0;t<2000;t++){
+    if(lv<2){const a0=rnd(2,6)*10,a1=rnd(1,Math.min(6,8-a0/10))*10;a=[a0,a1,100-a0-a1];r=[rnd(1,12)*5,rnd(1,12)*5,rnd(1,12)*5];}
+    else{const a0=rnd(5,13)*5,a1=rnd(2,Math.min(12,18-a0/5))*5;a=[a0,a1,100-a0-a1];r=[rnd(2,70),rnd(2,70),rnd(2,70)];}
+    if(a[2]<5||r[0]===r[1]||r[1]===r[2]||r[0]===r[2])continue;
+    if(C.sorted){a.sort(function(x,y){return y-x;});r.sort(function(x,y){return x-y;});}
+    if(dec2&&(a[0]*r[0]+a[1]*r[1]+a[2]*r[2])%100!==0)continue;
+    break;
+  }
+  const ask=bayes?(lv===2&&Math.random()<0.35?'neg':'pos'):pick(lv===2?['E','nE']:['E','E','nE']);
+  return {tri:ctx,a:a,r:r,rest:lv===2&&Math.random()<0.5,ask:ask,ci:rnd(0,2)};
+}
+function triVals(q){
+  const a=q.a.map(pc),r=q.r.map(pc);
+  const I=a.map(function(x,i){return fmul(x,r[i]);}),N=a.map(function(x,i){return fmul(x,fcomp(r[i]));});
+  return {a:a,r:r,I:I,N:N,pE:sumF(I),pnE:sumF(N)};
+}
+function triIntro(q){const C=TRI[q.tri];return C.intro(q.a,q.r,q.rest)+' '+C.defs;}
+/* Arbre à trois branches puis deux : hl = feuilles dont le chemin est en couleur (0, 1, 2 = Ci ∩ E ; 3, 4, 5 = Ci ∩ Ē). */
+function triFig(q,hl){
+  const C=TRI[q.tri],v=triVals(q),X1=140,X2=262,Y1=[40,125,210],dy=21;
+  const on=function(i,neg){return !hl||!hl.length?'':(hl.indexOf(neg?3+i:i)>=0?' hl':' dm');};
+  const onC=function(i){return !hl||!hl.length?'':(hl.indexOf(i)>=0||hl.indexOf(3+i)>=0?' hl':' dm');};
+  let g='<circle class="gp" cx="22" cy="125" r="4"/>';
+  for(let i=0;i<3;i++){
+    const y=Y1[i];
+    g+='<line class="gl'+onC(i)+'" x1="26" y1="125" x2="'+(X1-12)+'" y2="'+y+'"/>';
+    /* Branche du milieu horizontale : l'étiquette passe au-dessus du trait. */
+    g+='<text class="gt'+onC(i)+'" x="'+((26+X1-12)/2-4)+'" y="'+(i===1?119:(125+y)/2+4)+'" text-anchor="middle">'+fmtP(v.a[i])+'</text>';
+    g+=svgT(X1,y+5,C.L[i],false,'gn');
+    [0,1].forEach(function(neg){
+      const yy=neg?y+dy:y-dy,pr=neg?fcomp(v.r[i]):v.r[i],leaf=neg?v.N[i]:v.I[i],st=on(i,neg);
+      g+='<line class="gl'+st+'" x1="'+(X1+12)+'" y1="'+y+'" x2="'+(X2-12)+'" y2="'+yy+'"/>';
+      /* Branches presque horizontales : étiquette au-dessus de la branche du haut, au-dessous de celle du bas. */
+      g+='<text class="gt'+st+'" x="'+((X1+X2)/2)+'" y="'+((y+yy)/2+(neg?15:-6))+'" text-anchor="middle">'+fmtP(pr)+'</text>';
+      g+=svgT(X2,yy+5,C.e,!!neg,'gn');
+      g+='<text class="gr'+(st?st:'')+'" x="'+(X2+16)+'" y="'+(yy+5)+'">'+fmtP(leaf)+'</text>';
+    });
+  }
+  return '<svg class="graph" viewBox="0 0 340 250" role="img" aria-label="Arbre pondéré : trois causes '+C.L.join(', ')+', puis '+C.e+' ou son contraire">'+g+'</svg>';
+}
+/* Début commun des corrections : lecture de l'énoncé, branche par branche. */
+function triExplainTree(q){
+  const C=TRI[q.tri],v=triVals(q),L=C.L;
+  let t='<strong>Arbre pondéré</strong> : P('+L[0]+') = '+fmtP(v.a[0])+', P('+L[1]+') = '+fmtP(v.a[1]);
+  if(q.rest)t+=', et P('+L[2]+') = 1 − '+fmtP(v.a[0])+' − '+fmtP(v.a[1])+' = '+fmtP(v.a[2])+' (les branches issues de la racine ont pour somme 1).<br>';
+  else t+=', P('+L[2]+') = '+fmtP(v.a[2])+'.<br>';
+  t+=L.map(function(l,i){return PQ(l,C.e)+' = '+fmtP(v.r[i]);}).join(', ')+'.<br>';
+  t+=L.join(', ').replace(/, ([^,]*)$/,' et $1')+' forment une partition : un seul des trois se réalise.<br>';
+  return t;
+}
+const TRI_TOTAL={
+  vals:function(q){const v=triVals(q);return [q.ask==='E'?v.pE:v.pnE];},
+  labels:function(q){const C=TRI[q.tri];return [PP(q.ask==='E'?C.e:ov(C.e))+' ='];},
+  prompt:function(q){const C=TRI[q.tri];return triIntro(q)+' Calcule '+(q.ask==='E'?C.qE:C.qnE)+'.';},
+  explain:function(q){
+    const C=TRI[q.tri],v=triVals(q),neg=q.ask==='nE',X=neg?ov(C.e):C.e,L=C.L,parts=neg?v.N:v.I;
+    const pr=function(i){return neg?fcomp(v.r[i]):v.r[i];};
+    let t=triExplainTree(q);
+    if(neg)t+=L.map(function(l,i){return PQ(l,X)+' = 1 − '+fmtP(v.r[i])+' = '+fmtP(pr(i));}).join(', ')+'.<br>';
+    t+='Probabilités totales, avec trois termes : P('+X+') = '+L.map(function(l){return 'P('+cap(l,X)+')';}).join(' + ')+'.<br>'
+      +'P('+X+') = '+L.map(function(l,i){return dot(v.a[i],pr(i));}).join(' + ')+' = '+parts.map(fmtP).join(' + ')+' = <strong>'+fmtP(neg?v.pnE:v.pE)+'</strong>.<br>'
+      +'Les trois chemins qui mènent à '+X+' sont en couleur : on additionne leurs probabilités.';
+    return t+triFig(q,neg?[3,4,5]:[0,1,2]);
+  }
+};
+const TRI_BAYES={
+  vals:function(q){const v=triVals(q);return [q.ask==='pos'?fdiv(v.I[q.ci],v.pE):fdiv(v.N[q.ci],v.pnE)];},
+  labels:function(q){const C=TRI[q.tri];return [PQ(q.ask==='pos'?C.e:ov(C.e),C.L[q.ci])+' ='];},
+  prompt:function(q){const C=TRI[q.tri];return triIntro(q)+' '+(q.ask==='pos'?C.pos:C.neg)+' Quelle est la probabilité '+C.subj[q.ci]+' ?';},
+  explain:function(q){
+    const C=TRI[q.tri],v=triVals(q),pos=q.ask==='pos',X=pos?C.e:ov(C.e),K=C.L[q.ci],L=C.L;
+    const pr=function(i){return pos?v.r[i]:fcomp(v.r[i]);},num=pos?v.I[q.ci]:v.N[q.ci],den=pos?v.pE:v.pnE,res=fdiv(num,den);
+    return triExplainTree(q)
+      +'On cherche '+PQ(X,K)+' = P('+cap(K,X)+') / P('+X+').<br>'
+      +'Numérateur : P('+cap(K,X)+') = P('+K+') × '+PQ(K,X)+' = '+dot(v.a[q.ci],pr(q.ci))+' = '+fmtP(num)+'.<br>'
+      +'Dénominateur (probabilités totales, trois termes) : P('+X+') = '+L.map(function(l,i){return dot(v.a[i],pr(i));}).join(' + ')+' = '+fmtP(den)+'.<br>'
+      +PQ(X,K)+' = '+fpar(num)+' / '+fpar(den)+' = <strong>'+fmtBoth(res)+'</strong>.'
+      +triFig(q,pos?[0,1,2]:[3,4,5])
+      +'<p class="legend">En couleur, les trois chemins qui mènent à '+X+' : leur somme est le dénominateur ; celui qui passe par '+K+' est le numérateur.</p>';
+  }
+};
+
 /* ---------- Probabilités totales ---------- */
 const TOTAL=numMode({
-  label:'Probabilités totales',desc:'Calculer P(T) à partir d’un énoncé : P(T) = P(M ∩ T) + P('+ov('M')+' ∩ T).',target:{facile:50,moyen:70,difficile:90},
-  gen(L){const o=pGen(L.lv,false);o.m='total';return o;},
-  vals(q){const v=pVals(q);return [q.ask==='E'?v.pE:v.pnE];},
-  labels(q){const C=PX(q);return [PP(q.ask==='E'?C.e:ov(C.e))+' ='];},
-  prompt(q){const C=PX(q);return pIntro(q)+' Calcule '+(q.ask==='E'?C.qE:C.qnE)+'.';},
+  label:'Probabilités totales',desc:'Calculer P(T) à partir d’un énoncé : P(T) = P(M ∩ T) + P('+ov('M')+' ∩ T), ou avec trois cas (météo, transports).',target:{facile:50,moyen:70,difficile:90},
+  gen(L){const o=L.lv>0&&Math.random()<0.25?triGen(L.lv,false):pGen(L.lv,false);o.m='total';return o;},
+  vals(q){if(q.tri!==undefined)return TRI_TOTAL.vals(q);const v=pVals(q);return [q.ask==='E'?v.pE:v.pnE];},
+  labels(q){if(q.tri!==undefined)return TRI_TOTAL.labels(q);const C=PX(q);return [PP(q.ask==='E'?C.e:ov(C.e))+' ='];},
+  prompt(q){if(q.tri!==undefined)return TRI_TOTAL.prompt(q);const C=PX(q);return pIntro(q)+' Calcule '+(q.ask==='E'?C.qE:C.qnE)+'.';},
   explain(q){
+    if(q.tri!==undefined)return TRI_TOTAL.explain(q);
     const C=PX(q),v=pVals(q),neg=q.ask==='nE';
     const X=neg?ov(C.e):C.e,a=neg?v.cnE:v.cE,b=neg?v.ncnE:v.ncE,r=neg?v.pnE:v.pE;
     const s=neg?fcomp(v.s):v.s,y=neg?fcomp(v.y):v.y;
@@ -1163,11 +1308,12 @@ const TOTAL=numMode({
 /* ---------- Probabilité d'une cause ---------- */
 const BAYES=numMode({
   label:'Probabilité d’une cause',desc:'Inverser le conditionnement : '+PQ('T','M')+' = P(M ∩ T) / P(T), avec les probabilités totales (dépistage, deux urnes, pièce truquée…).',target:{facile:60,moyen:90,difficile:120},
-  gen(L){const o=pGen(L.lv,true);o.m='bayes';return o;},
-  vals(q){const v=pVals(q);return [q.ask==='pos'?fdiv(v.cE,v.pE):fdiv(v.ncnE,v.pnE)];},
-  labels(q){const C=PX(q);return [q.ask==='pos'?PQ(C.e,C.c)+' =':PQ(ov(C.e),ov(C.c))+' ='];},
-  prompt(q){const C=PX(q);return pIntro(q)+' '+(q.ask==='pos'?C.bpos:C.bneg);},
+  gen(L){const o=L.lv>0&&Math.random()<0.25?triGen(L.lv,true):pGen(L.lv,true);o.m='bayes';return o;},
+  vals(q){if(q.tri!==undefined)return TRI_BAYES.vals(q);const v=pVals(q);return [q.ask==='pos'?fdiv(v.cE,v.pE):fdiv(v.ncnE,v.pnE)];},
+  labels(q){if(q.tri!==undefined)return TRI_BAYES.labels(q);const C=PX(q);return [q.ask==='pos'?PQ(C.e,C.c)+' =':PQ(ov(C.e),ov(C.c))+' ='];},
+  prompt(q){if(q.tri!==undefined)return TRI_BAYES.prompt(q);const C=PX(q);return pIntro(q)+' '+(q.ask==='pos'?C.bpos:C.bneg);},
   explain(q){
+    if(q.tri!==undefined)return TRI_BAYES.explain(q);
     const C=PX(q),v=pVals(q),pos=q.ask==='pos',n=freqCounts(q);
     const E1=pos?C.e:ov(C.e),C1=pos?C.c:ov(C.c);
     const num=pos?v.cE:v.ncnE,den=pos?v.pE:v.pnE,res=fdiv(num,den);
@@ -1198,7 +1344,10 @@ const ISTORY=[
   {w:'On choisit un habitant de la ville au hasard.',A:'l’habitant possède un vélo',B:'l’habitant est étudiant'},
   {w:'On choisit un patient au hasard.',A:'le patient est fumeur',B:'le patient a une maladie respiratoire'},
   {w:'On choisit un élève au hasard.',A:'l’élève prend le bus pour venir au lycée',B:'l’élève a un frère ou une sœur dans le même lycée'},
-  {w:'On choisit un spectateur au hasard.',A:'le spectateur est venu en famille',B:'le spectateur a acheté du pop-corn'}
+  {w:'On choisit un spectateur au hasard.',A:'le spectateur est venu en famille',B:'le spectateur a acheté du pop-corn'},
+  {w:'On choisit un jour d’hiver au hasard.',A:'il y a une tempête ce jour-là',B:'le train est en retard ce jour-là'},
+  {w:'On choisit au hasard un passager d’un aéroport.',A:'le passager a un bagage en soute',B:'le vol du passager arrive en retard'},
+  {w:'On choisit un trajet en bus au hasard.',A:'le trajet a lieu à l’heure de pointe',B:'le bus arrive en retard'}
 ];
 const ISTORY_INC=[
   {w:'On choisit un élève du lycée au hasard.',A:'l’élève est en Seconde',B:'l’élève est en Terminale'},
@@ -1300,7 +1449,9 @@ const ICTX=[
   {A:'le capteur 1 détecte l’intrusion',B:'le capteur 2 détecte l’intrusion',intro:'Un système d’alarme comporte deux capteurs indépendants : le capteur 1 détecte une intrusion avec la probabilité {a} et le capteur 2 avec la probabilité {b}.'},
   {A:'la bille tirée dans le sac 1 est bleue',B:'la bille tirée dans le sac 2 est bleue',intro:'On tire une bille dans chacun de deux sacs. La probabilité de tirer une bille bleue est {a} dans le sac 1 et {b} dans le sac 2.'},
   {A:'Léa pioche un bonbon à la fraise',B:'Hugo pioche un bonbon à la fraise',intro:'Léa et Hugo piochent chacun un bonbon dans leur propre sachet. Léa tombe sur un bonbon à la fraise avec la probabilité {a}, Hugo avec la probabilité {b}.'},
-  {A:'la première pièce tombe sur pile',B:'la seconde pièce tombe sur pile',intro:'On lance deux pièces truquées : la première tombe sur pile avec la probabilité {a}, la seconde avec la probabilité {b}.'}
+  {A:'la première pièce tombe sur pile',B:'la seconde pièce tombe sur pile',intro:'On lance deux pièces truquées : la première tombe sur pile avec la probabilité {a}, la seconde avec la probabilité {b}.'},
+  {A:'le bus est en retard',B:'le train est en retard',intro:'Pour aller au lycée, Noé prend un bus puis un train. Le bus est en retard avec la probabilité {a} et le train avec la probabilité {b}.'},
+  {A:'le premier vol est retardé',B:'le second vol est retardé',intro:'Un voyage comporte deux vols, avec une escale. Le premier vol est retardé avec la probabilité {a}, le second avec la probabilité {b}.'}
 ];
 const ISMALL=[F(5,1000),F(1,100),F(2,100),F(4,100),F(5,100),F(12,100),F(15,100),F(35,100),F(42,100),F(63,100),F(8,10)];
 function icVals(q){
@@ -1525,7 +1676,9 @@ const BCTX=[
   function(q){return 'Une graine germe avec la probabilité '+fmtP(q.p)+'. On plante '+q.n+' graines, de façon indépendante. Un succès est « la graine germe ».';},
   function(q){return 'On lance '+q.n+' fois de suite une pièce équilibrée. Un succès est « obtenir pile ».';},
   function(q){return 'On lance '+q.n+' fois de suite un dé tétraédrique équilibré, dont les faces sont numérotées de 1 à 4. Un succès est « obtenir 4 ».';},
-  function(q){const O=OBJ[q.o];return cap1(O.box)+' contient '+nObj(O,q.nb,0)+' et '+nObj(O,q.nr,1)+'. '+cap1(O.take)+' au hasard, on '+(O.f?'la':'le')+' remet, et on répète '+q.n+' fois. Un succès est « '+O.inf+' '+O.cols[0].s+' ».';}
+  function(q){const O=OBJ[q.o];return cap1(O.box)+' contient '+nObj(O,q.nb,0)+' et '+nObj(O,q.nr,1)+'. '+cap1(O.take)+' au hasard, on '+(O.f?'la':'le')+' remet, et on répète '+q.n+' fois. Un succès est « '+O.inf+' '+O.cols[0].s+' ».';},
+  function(q){return 'Chaque matin, le bus de Lina est en retard avec la probabilité '+fmtP(q.p)+', indépendamment des autres jours. On observe '+q.n+' matins. Un succès est « le bus est en retard ».';},
+  function(q){return 'Un vol est retardé avec la probabilité '+fmtP(q.p)+'. On considère '+q.n+' vols, retardés ou non de façon indépendante. Un succès est « le vol est retardé ».';}
 ];
 function pathHTML(s){return s.split('').map(function(ch){return ch==='S'?'S':ov('S');}).join(' ');}
 function pathsWith(n,k){
@@ -1548,7 +1701,7 @@ const BERN=numMode({
   label:'Épreuves de Bernoulli',desc:'Répéter n fois une épreuve à deux issues : chemins de l’arbre, exactement k succès, au moins un succès.',target:{facile:40,moyen:60,difficile:90},
   gen(L){
     const kind=pick([['path','paths','prob','prob'],['path','prob','none','atl1'],['prob','atl1','atl2','none']][L.lv]);
-    const ctx=pick([[0,1,2,5,6,7,9],[0,1,2,3,5,6,7,8,9],[0,1,2,3,4,5,6,7,8,9]][L.lv]);
+    const ctx=pick([[0,1,2,5,6,7,9,10,11],[0,1,2,3,5,6,7,8,9,10,11],[0,1,2,3,4,5,6,7,8,9,10,11]][L.lv]);
     const o={m:'bern',kind:kind,ctx:ctx};
     if(ctx===3||ctx===8)o.p=F(1,4);else if(ctx===4)o.p=F(1,6);else if(ctx===7)o.p=F(1,2);
     else if(ctx===2||ctx===9){const n=pick([5,10]);if(ctx===9)o.o=rnd(1,2);o.nb=rnd(1,n-1);o.nr=n-o.nb;o.p=F(o.nb,n);}
@@ -1600,7 +1753,9 @@ const BERN=numMode({
 
 /* ---------- Problème type bac : un énoncé, des questions enchaînées ---------- */
 function bacGen(L){
-  const kind=pick([['guide'],['guide','diag'],['diag','chain','chain']][L.lv]);
+  const kind=pick([['guide'],['guide','diag','tri'],['diag','chain','chain','tri']][L.lv]);
+  /* Problème « voyage » : trois causes (météo, transports), puis répétition sur trois jours. */
+  if(kind==='tri'){const t=triGen(L.lv,true,true);t.ask='pos';t.m='bac';t.kind='tri';return t;}
   /* Dès le niveau moyen, un problème sur trois porte sur deux urnes (ou sacs, sachets) ou sur une pièce truquée. */
   const obj=L.lv>0&&Math.random()<0.35;
   let o=null;
@@ -1620,6 +1775,7 @@ function bacGen(L){
   return o;
 }
 function bacVals(q){
+  if(q.kind==='tri'){const w=triVals(q),c=q.ci;return [w.I[c],w.pE,fdiv(w.I[c],w.pE),fcomp(fpow(fcomp(w.pE),3))];}
   const v=pVals(q);
   if(q.kind==='guide')return [v.cE,v.ncE,v.pE];
   if(q.kind==='diag')return [v.cE,v.pE,fdiv(v.cE,v.pE),fdiv(v.ncnE,v.pnE)];
@@ -1627,13 +1783,19 @@ function bacVals(q){
   return [p,fmul(F(3),fmul(fmul(p,p),np)),fcomp(fpow(np,3))];
 }
 function bacLabels(q){
+  if(q.kind==='tri'){const T=TRI[q.tri],K=T.L[q.ci];return [PP(cap(K,T.e))+' =',PP(T.e)+' =',PQ(T.e,K)+' =','Au moins 1 succès ='];}
   const C=PX(q);
   if(q.kind==='guide')return [PP(cap(C.c,C.e))+' =',PP(cap(ov(C.c),C.e))+' =',PP(C.e)+' ='];
   if(q.kind==='diag')return [PP(cap(C.c,C.e))+' =',PP(C.e)+' =',PQ(C.e,C.c)+' =',PQ(ov(C.e),ov(C.c))+' ='];
   return [PP(C.e)+' =','Exactement 2 succès =','Au moins 1 succès ='];
 }
 function bacPrompt(q){
-  const C=PX(q),li=function(a){return '<ol class="qs">'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>';};
+  const li=function(a){return '<ol class="qs">'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>';};
+  if(q.kind==='tri'){
+    const T=TRI[q.tri],K=T.L[q.ci];
+    return triIntro(q)+li(['Construis l’arbre pondéré, puis calcule '+m(PP(cap(K,T.e)))+'.','Calcule '+m(PP(T.e))+' : '+T.qE+'.',T.pos+' Quelle est la probabilité '+T.subj[q.ci]+' ? Calcule '+m(PQ(T.e,K))+'.',T.rep+' Quelle est la probabilité d’obtenir au moins 1 succès ?']);
+  }
+  const C=PX(q);
   if(q.kind==='guide'){
     return pIntro(q)+pTree(q,['pa','pna','b1','nb1','b2','nb2'],[])
       +li(['Calcule '+m(PP(cap(C.c,C.e)))+'.','Calcule '+m(PP(cap(ov(C.c),C.e)))+'.','Déduis-en '+m(PP(C.e))+' : '+C.qE+'.']);
@@ -1646,6 +1808,15 @@ function bacPrompt(q){
     +li(['Calcule '+m(PP(C.e))+'.','Quelle est la probabilité d’obtenir exactement 2 succès ?','Quelle est la probabilité d’obtenir au moins 1 succès ?']);
 }
 function bacExplain(q){
+  if(q.kind==='tri'){
+    const T=TRI[q.tri],w=triVals(q),c=q.ci,K=T.L[q.ci],S=function(n){return '<strong>'+n+'.</strong> ';},np=fcomp(w.pE);
+    return triExplainTree(q)
+      +S(1)+'P('+cap(K,T.e)+') = P('+K+') × '+PQ(K,T.e)+' = '+dot(w.a[c],w.r[c])+' = <strong>'+fmtP(w.I[c])+'</strong>.<br>'
+      +S(2)+'Probabilités totales, avec trois termes : P('+T.e+') = '+T.L.map(function(l,i){return dot(w.a[i],w.r[i]);}).join(' + ')+' = '+w.I.map(fmtP).join(' + ')+' = <strong>'+fmtP(w.pE)+'</strong>.<br>'
+      +S(3)+PQ(T.e,K)+' = P('+cap(K,T.e)+') / P('+T.e+') = '+fpar(w.I[c])+' / '+fpar(w.pE)+' = <strong>'+fmtBoth(fdiv(w.I[c],w.pE))+'</strong>.<br>'
+      +S(4)+'Trois épreuves identiques et indépendantes, de probabilité de succès p = '+fmtP(w.pE)+'. « Au moins 1 succès » est le contraire de « aucun succès » : P = 1 − (1 − p)³ = 1 − '+pw(np,3)+' = <strong>'+fmtP(fcomp(fpow(np,3)))+'</strong>.'
+      +triFig(q,[0,1,2]);
+  }
   const C=PX(q),v=pVals(q),all=['pa','pna','b1','nb1','b2','nb2'],lf=['ab','anb','nab','nanb'],tr=pTree(q,all,lf,['ab','nab']);
   const S=function(n){return '<strong>'+n+'.</strong> ';};
   const l1=S(1)+'P('+cap(C.c,C.e)+') = P('+C.c+') × '+PQ(C.c,C.e)+' = '+dot(v.p,v.s)+' = '+fmtP(v.cE)+'.<br>';
@@ -1667,7 +1838,7 @@ function bacExplain(q){
     +'<p class="legend">Arbre de Bernoulli : chemins à exactement 2 succès en couleur.</p>';
 }
 const BAC=numMode({
-  label:'Problème type bac',desc:'Un énoncé, plusieurs questions enchaînées : arbre, probabilités totales, probabilité d’une cause, répétitions (dépistage, usine, deux urnes…).',target:{facile:90,moyen:150,difficile:210},
+  label:'Problème type bac',desc:'Un énoncé, plusieurs questions enchaînées : arbre, probabilités totales, probabilité d’une cause, répétitions (dépistage, deux urnes, voyage…).',target:{facile:90,moyen:150,difficile:210},
   gen:bacGen,vals:bacVals,labels:bacLabels,prompt:bacPrompt,explain:bacExplain
 });
 
@@ -1709,7 +1880,10 @@ const COURS=[
   {lv:1,q:'On tire successivement deux boules d’une urne, sans remise. Au deuxième niveau de l’arbre, les probabilités sont :',ok:'Des probabilités conditionnelles : elles dépendent du résultat du premier tirage',no:['Les mêmes qu’au premier niveau','Toujours égales à 1/2','Égales à 1 moins celles du premier niveau'],
    ex:'Sans remise, la composition de l’urne change après le premier tirage : avec b blanches sur n boules, P<sub>B</sub>(B) = (b − 1)/(n − 1). Les deux tirages ne sont pas indépendants.'},
   {lv:2,q:'Une urne contient 3 boules blanches et 2 boules rouges. On tire deux boules sans remise. La probabilité d’obtenir deux boules blanches est :',ok:'3/5 × 2/4 = 3/10',no:['3/5 × 3/5 = 9/25','3/5 × 2/5 = 6/25','3/5 + 2/4 = 11/10'],
-   ex:'1<sup>er</sup> tirage : 3 blanches sur 5. Il reste alors 2 blanches sur 4 boules : P = 3/5 × 2/4 = 6/20 = 3/10. Le résultat 9/25 correspondrait à un tirage avec remise.'}
+   ex:'1<sup>er</sup> tirage : 3 blanches sur 5. Il reste alors 2 blanches sur 4 boules : P = 3/5 × 2/4 = 6/20 = 3/10. Le résultat 9/25 correspondrait à un tirage avec remise.'},
+  {lv:1,q:'Les événements A<sub>1</sub>, A<sub>2</sub> et A<sub>3</sub> forment une partition (un seul des trois se réalise). La formule des probabilités totales donne P(B) =',
+   ok:'P(A<sub>1</sub> ∩ B) + P(A<sub>2</sub> ∩ B) + P(A<sub>3</sub> ∩ B)',no:['P(A<sub>1</sub>) + P(A<sub>2</sub>) + P(A<sub>3</sub>)','P(A<sub>1</sub> ∩ B) × P(A<sub>2</sub> ∩ B) × P(A<sub>3</sub> ∩ B)','P<sub>B</sub>(A<sub>1</sub>) + P<sub>B</sub>(A<sub>2</sub>) + P<sub>B</sub>(A<sub>3</sub>)'],
+   ex:'B se réalise avec A<sub>1</sub>, avec A<sub>2</sub> ou avec A<sub>3</sub> (trois cas incompatibles) : P(B) = P(A<sub>1</sub>) × P<sub>A<sub>1</sub></sub>(B) + P(A<sub>2</sub>) × P<sub>A<sub>2</sub></sub>(B) + P(A<sub>3</sub>) × P<sub>A<sub>3</sub></sub>(B). Dans l’arbre, on additionne les trois chemins qui mènent à B. Au passage, P(A<sub>1</sub>) + P(A<sub>2</sub>) + P(A<sub>3</sub>) = 1.'}
 ];
 const COURS_KEY=[];COURS.forEach(function(c,i){COURS_KEY.push(i);});
 const COURSM={
