@@ -227,7 +227,7 @@ a.home.armed{border-color:var(--warn);color:var(--warn)}
       <li><strong>Indépendance</strong> : A et B sont indépendants si <span class="math">P(A ∩ B) = P(A) × P(B)</span>, ou encore P<sub>A</sub>(B) = P(B). Alors <span class="ov">A</span> et B (de même A et <span class="ov">B</span>, <span class="ov">A</span> et <span class="ov">B</span>) sont aussi indépendants, et P(A ∪ B) = P(A) + P(B) − P(A) × P(B). Incompatibles (P(A ∩ B) = 0) ne veut pas dire indépendants.</li>
       <li><strong>Deux épreuves successives indépendantes</strong> (tirages avec remise, dé puis pièce) : au deuxième niveau de l’arbre, ce ne sont pas des probabilités conditionnelles, ce sont les mêmes qu’au premier. « Au moins un » = 1 − « aucun ».</li>
       <li><strong>Épreuve de Bernoulli</strong> : deux issues, succès (probabilité p) et échec (probabilité 1 − p). Pour n répétitions identiques et indépendantes, un chemin à k succès a pour probabilité p<sup>k</sup>(1 − p)<sup>n−k</sup> ; il reste à le multiplier par le nombre de chemins (3 chemins pour 2 succès sur 3 épreuves).</li>
-      <li><strong>Réponses</strong> : un décimal (0,28), une fraction (7/25) ou un pourcentage (28 %). Quand le résultat n’est pas décimal (1/3, 17/66…), donne la fraction ou un décimal arrondi à 0,01 près (ou plus précis).</li>
+      <li><strong>Réponses</strong> : un décimal (0,28), une fraction (7/25) ou un pourcentage (28 %). Quand le résultat a plus de 3 décimales ou n’est pas décimal (0,1536, 1/3…), l’énoncé le signale : donne la valeur exacte ou un arrondi au millième (0,154, 0,333).</li>
     </ul>
   </details>
 
@@ -381,7 +381,12 @@ function OB(q){return OBJ[q.o||0];}
    Sinon (1/3, 81/256…), on l'affiche en fraction et un décimal correctement arrondi est accepté. */
 function terminating(d){return 1000000%d===0;}
 function fmtDecF(f){const x=f[0]/f[1];const s=Math.abs(x).toFixed(6).replace(/0+$/,'').replace(/\.$/,'');return (x<0?MINUS:'')+s.replace('.',',');}
-function approx(f){const x=Math.abs(f[0]/f[1]);return (f[0]<0?MINUS:'')+x.toFixed(x<0.1||x>0.99?3:2).replace('.',',');}
+/* Les réponses se donnent au plus au millième : dec3(f) dit si la valeur exacte a 3 décimales ou moins.
+   round3(f) l'arrondit au millième en calcul entier (pas d'erreur de flottant sur 0,1445 ou 0,0625). */
+function dec3(f){return (f[0]*1000)%f[1]===0;}
+function roundK(f,s){const n=Math.abs(f[0]),d=f[1],k=Math.floor((2*n*s+d)/(2*d));return (f[0]<0?-k:k)/s;}
+function round3(f){return roundK(f,1000);}
+function approx(f){const x=round3(f);return (x<0?MINUS:'')+Math.abs(x).toFixed(3).replace('.',',');}
 /* Énoncés à objets (deux urnes, pièce truquée) : tout s'écrit en fractions. FRAC est activé le temps d'écrire une telle question. */
 let FRAC=false;
 function inFrac(q,fn){if(q.obj===undefined)return fn();const old=FRAC;FRAC=true;try{return fn();}finally{FRAC=old;}}
@@ -390,7 +395,7 @@ function fmtP(f){return f[1]===1?fmtInt(f[0]):(terminating(f[1])&&!FRAC?fmtDecF(
 function fpar(f){const t=fmtP(f);return t.indexOf('/')>=0?'('+t+')':t;}
 function fmtBoth(f){
   if(f[1]===1)return fmtInt(f[0]);
-  if(terminating(f[1]))return fmtDecF(f)+' = '+fmtInt(f[0])+'/'+f[1];
+  if(terminating(f[1]))return fmtDecF(f)+(dec3(f)?' = '+fmtInt(f[0])+'/'+f[1]:' ≈ '+approx(f));
   return fmtInt(f[0])+'/'+f[1]+' ≈ '+approx(f);
 }
 function mkChoices(correct,cands){
@@ -413,14 +418,15 @@ function parseNum(str){
   if(pct)return {val:parseFloat(s)/100};
   return r[2]===undefined&&s.indexOf('.')<0?{f:F(parseInt(s,10),1)}:{val:parseFloat(s)};
 }
-/* Valeur exacte attendue. Si elle n'est pas décimale, un arrondi correct à 2, 3 ou 4 décimales est accepté. */
+/* Valeur exacte attendue (fraction ou décimal). Si elle a plus de 3 décimales, ou n'est pas décimale,
+   un arrondi correct au millième (ou plus précis, jusqu'à 10⁻⁶) est accepté. */
 function eqProb(p,f){
   if(!p)return false;
   if(p.f)return p.f[0]*f[1]===f[0]*p.f[1];
   const ev=f[0]/f[1];
   if(Math.abs(p.val-ev)<1e-9)return true;
-  if(terminating(f[1]))return false;
-  for(let k=2;k<=4;k++){const s=Math.pow(10,k);if(Math.abs(p.val-Math.round(ev*s)/s)<1e-9)return true;}
+  if(dec3(f))return false;
+  for(let s=1000;s<=1000000;s*=10){if(Math.abs(p.val-roundK(f,s))<1e-9)return true;}
   return false;
 }
 
@@ -448,8 +454,8 @@ function numMode(o){
   const M={label:o.label,desc:o.desc,target:o.target,needAll:true,gen:o.gen};
   M.explain=function(q){return inFrac(q,function(){return o.explain(q);});};
   M.prompt=function(q){
-    const nt=o.vals(q).some(function(f){return !terminating(f[1]);});
-    return inFrac(q,function(){return o.prompt(q);})+(nt?' <span class="rh">(fraction, ou décimal arrondi à 0,01)</span>':'');
+    const v=o.vals(q),nt=v.some(function(f){return !dec3(f);}),pl=v.length>1;
+    return inFrac(q,function(){return o.prompt(q);})+(nt?' <span class="rh">('+(pl?'valeurs exactes, ou arrondies':'valeur exacte, ou arrondie')+' au millième)</span>':'');
   };
   M.fields=function(q){return o.labels(q).map(function(l){return {label:l};});};
   M.solve=function(q){return {vals:o.vals(q).map(fmtP)};};
