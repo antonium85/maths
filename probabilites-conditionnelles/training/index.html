@@ -171,10 +171,14 @@ sub{font-size:.72em;line-height:0}
 .graph text.ut.sm{font-size:9px}
 .graph text.ut.red{fill:#d6455d}
 .graph text.ut.t-ab{fill:var(--accent-ink)}
+.graph text.ut.t-w{fill:#fff}
 .graph .ur{fill:var(--surface);stroke:var(--muted);stroke-width:1.6}
 .graph .bb{fill:var(--surface);stroke:var(--text);stroke-width:1.6}
 .graph .br{fill:#d6455d}
 .graph .bv{fill:#3aa66a}
+.graph .bu{fill:#3f7fd8}
+.graph .bj{fill:#e7b416}
+.graph .bk{fill:#3b3f4a;stroke:#8a90a2;stroke-width:1}
 .graph text.gc{fill:var(--muted);font:600 11px system-ui,sans-serif}
 .graph text.gh{fill:var(--muted);font:600 12px system-ui,sans-serif}
 .graph .gcell{fill:var(--surface);stroke:var(--line);stroke-width:1.2}
@@ -333,13 +337,57 @@ function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.ra
 function binom(n,k){let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return Math.round(r);}
 function bou(n,col){return n+' boule'+(n>1?'s':'')+' '+col+(n>1?'s':'');}
 function sumF(a){return a.reduce(function(s,x){return fadd(s,x);},[0,1]);}
+function cap1(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+
+/* ---------- Objets tirés au hasard : boules, billes, bonbons, jetons ----------
+   cols = qualités (lettre de l'arbre, singulier, pluriel, classe de dessin) ; att = « couleur » ou « parfum ».
+   ar / sr = phrase du tirage avec / sans remise ; les champs b1, in1… servent aux énoncés à deux contenants. */
+const OBJ=[
+  {n:'boule',ns:'boules',f:true,shape:'ball',box:'une urne',boxD:'l’urne',
+   cols:[{l:'B',s:'blanche',p:'blanches',c:'bb'},{l:'R',s:'rouge',p:'rouges',c:'br'},{l:'V',s:'verte',p:'vertes',c:'bv'}],
+   same:'de la même couleur',diff:'de couleurs différentes',
+   ar:'On tire une boule au hasard, on note sa couleur et on la remet dans l’urne ; puis on recommence.',
+   sr:'On tire une boule au hasard et on la garde, puis on tire une deuxième boule (tirage sans remise).',
+   two:'deux urnes',b1:'l’urne 1',b2:'l’urne 2',in1:'dans l’urne 1',in2:'dans l’urne 2',cl:'U',
+   taken:'la boule tirée',from1:'la boule est tirée dans l’urne 1',pp:'tirée',pr:'elle',take:'on tire une boule',inf:'tirer une boule'},
+  {n:'bille',ns:'billes',f:true,shape:'ball',box:'un sac',boxD:'le sac',
+   cols:[{l:'B',s:'bleue',p:'bleues',c:'bu'},{l:'J',s:'jaune',p:'jaunes',c:'bj'},{l:'V',s:'verte',p:'vertes',c:'bv'}],
+   same:'de la même couleur',diff:'de couleurs différentes',
+   ar:'On tire une bille au hasard, on note sa couleur et on la remet dans le sac ; puis on recommence.',
+   sr:'On tire une bille au hasard et on la garde, puis on tire une deuxième bille (tirage sans remise).',
+   two:'deux sacs',b1:'le sac 1',b2:'le sac 2',in1:'dans le sac 1',in2:'dans le sac 2',cl:'S',
+   taken:'la bille tirée',from1:'la bille est tirée dans le sac 1',pp:'tirée',pr:'elle',take:'on tire une bille',inf:'tirer une bille'},
+  {n:'bonbon',ns:'bonbons',f:false,shape:'candy',box:'un sachet',boxD:'le sachet',
+   cols:[{l:'F',s:'à la fraise',p:'à la fraise',c:'br'},{l:'C',s:'au citron',p:'au citron',c:'bj'},{l:'M',s:'à la menthe',p:'à la menthe',c:'bv'}],
+   same:'du même parfum',diff:'de parfums différents',
+   ar:'On prend un bonbon au hasard, on note son parfum et on le remet dans le sachet ; puis on recommence.',
+   sr:'On prend un bonbon au hasard et on le mange, puis on prend un deuxième bonbon (tirage sans remise).',
+   two:'deux sachets',b1:'le sachet 1',b2:'le sachet 2',in1:'dans le sachet 1',in2:'dans le sachet 2',cl:'S',
+   taken:'le bonbon pris',from1:'le bonbon est pris dans le sachet 1',pp:'pris',pr:'il',take:'on prend un bonbon',inf:'prendre un bonbon'},
+  {n:'jeton',ns:'jetons',f:false,shape:'token',box:'une boîte',boxD:'la boîte',
+   cols:[{l:'N',s:'noir',p:'noirs',c:'bk'},{l:'R',s:'rouge',p:'rouges',c:'br'},{l:'V',s:'vert',p:'verts',c:'bv'}],
+   same:'de la même couleur',diff:'de couleurs différentes',
+   ar:'On tire un jeton au hasard, on note sa couleur et on le remet dans la boîte ; puis on recommence.',
+   sr:'On tire un jeton au hasard et on le garde, puis on tire un deuxième jeton (tirage sans remise).',take:'on tire un jeton',inf:'tirer un jeton'}
+];
+/* « 3 boules blanches », « 1 bonbon à la fraise » */
+function nObj(O,k,ci){const c=O.cols[ci];return k+' '+(k>1?O.ns:O.n)+' '+(k>1?c.p:c.s);}
+/* « une boule blanche », « deux bonbons à la fraise » */
+function oneObj(O,ci){return (O.f?'une ':'un ')+O.n+' '+O.cols[ci].s;}
+function twoObj(O,ci){return 'deux '+O.ns+' '+O.cols[ci].p;}
+function OB(q){return OBJ[q.o||0];}
 
 /* Une fraction est « décimale » si elle s'écrit avec au plus 6 décimales (dénominateur qui divise 10⁶) : on l'affiche et on l'exige alors en décimal exact.
    Sinon (1/3, 81/256…), on l'affiche en fraction et un décimal correctement arrondi est accepté. */
 function terminating(d){return 1000000%d===0;}
 function fmtDecF(f){const x=f[0]/f[1];const s=Math.abs(x).toFixed(6).replace(/0+$/,'').replace(/\.$/,'');return (x<0?MINUS:'')+s.replace('.',',');}
 function approx(f){const x=Math.abs(f[0]/f[1]);return (f[0]<0?MINUS:'')+x.toFixed(x<0.1||x>0.99?3:2).replace('.',',');}
-function fmtP(f){return f[1]===1?fmtInt(f[0]):(terminating(f[1])?fmtDecF(f):fmtInt(f[0])+'/'+f[1]);}
+/* Énoncés à objets (deux urnes, pièce truquée) : tout s'écrit en fractions. FRAC est activé le temps d'écrire une telle question. */
+let FRAC=false;
+function inFrac(q,fn){if(q.obj===undefined)return fn();const old=FRAC;FRAC=true;try{return fn();}finally{FRAC=old;}}
+function fmtP(f){return f[1]===1?fmtInt(f[0]):(terminating(f[1])&&!FRAC?fmtDecF(f):fmtInt(f[0])+'/'+f[1]);}
+/* Entre parenthèses si c'est une fraction, pour écrire un quotient sans ambiguïté : (1/9) / (7/36). */
+function fpar(f){const t=fmtP(f);return t.indexOf('/')>=0?'('+t+')':t;}
 function fmtBoth(f){
   if(f[1]===1)return fmtInt(f[0]);
   if(terminating(f[1]))return fmtDecF(f)+' = '+fmtInt(f[0])+'/'+f[1];
@@ -397,10 +445,11 @@ const LEVELS={
 
 /* Mode à réponses numériques : vals(q) donne les valeurs exactes (fractions), labels(q) l'intitulé de chaque champ. */
 function numMode(o){
-  const M={label:o.label,desc:o.desc,target:o.target,needAll:true,gen:o.gen,explain:o.explain};
+  const M={label:o.label,desc:o.desc,target:o.target,needAll:true,gen:o.gen};
+  M.explain=function(q){return inFrac(q,function(){return o.explain(q);});};
   M.prompt=function(q){
     const nt=o.vals(q).some(function(f){return !terminating(f[1]);});
-    return o.prompt(q)+(nt?' <span class="rh">(fraction, ou décimal arrondi à 0,01)</span>':'');
+    return inFrac(q,function(){return o.prompt(q);})+(nt?' <span class="rh">(fraction, ou décimal arrondi à 0,01)</span>':'');
   };
   M.fields=function(q){return o.labels(q).map(function(l){return {label:l};});};
   M.solve=function(q){return {vals:o.vals(q).map(fmtP)};};
@@ -424,7 +473,13 @@ const TCTX=[
   {intro:'Un sondage porte sur {N} habitants d’une ville.',who:'On choisit un habitant au hasard.',A:'l’habitant a moins de 30 ans',B:'l’habitant va travailler à vélo',ra:'Moins de 30 ans',rn:'30 ans ou plus',cb:'À vélo',cn:'Autre moyen',
    noun:'l’habitant',pr:[['a moins de 30 ans','a 30 ans ou plus'],['va travailler à vélo','ne va pas travailler à vélo']]},
   {intro:'Une bibliothèque a interrogé {N} lecteurs.',who:'On choisit un lecteur au hasard.',A:'le lecteur emprunte des romans',B:'le lecteur emprunte des bandes dessinées',ra:'Romans',rn:'Pas de romans',cb:'BD',cn:'Pas de BD',
-   noun:'le lecteur',pr:[['emprunte des romans','n’emprunte pas de romans'],['emprunte des BD','n’emprunte pas de BD']]}
+   noun:'le lecteur',pr:[['emprunte des romans','n’emprunte pas de romans'],['emprunte des BD','n’emprunte pas de BD']]},
+  {intro:'Un grand sac contient {N} billes, en verre ou en plastique, bleues ou jaunes.',who:'On tire une bille au hasard.',A:'la bille est en verre',B:'la bille est bleue',ra:'En verre',rn:'En plastique',cb:'Bleues',cn:'Jaunes',
+   noun:'la bille',pr:[['est en verre','est en plastique'],['est bleue','est jaune']]},
+  {intro:'Un grand bocal contient {N} bonbons, acidulés ou non, à la fraise ou au citron.',who:'On prend un bonbon au hasard.',A:'le bonbon est acidulé',B:'le bonbon est à la fraise',ra:'Acidulés',rn:'Non acidulés',cb:'Fraise',cn:'Citron',
+   noun:'le bonbon',pr:[['est acidulé','n’est pas acidulé'],['est à la fraise','est au citron']]},
+  {intro:'Une boîte de jeu contient {N} jetons, ronds ou carrés, rouges ou noirs.',who:'On tire un jeton au hasard.',A:'le jeton est rond',B:'le jeton est rouge',ra:'Ronds',rn:'Carrés',cb:'Rouges',cn:'Noirs',
+   noun:'le jeton',pr:[['est rond','est carré'],['est rouge','est noir']]}
 ];
 /* c = [[A∩B, A∩B̄], [Ā∩B, Ā∩B̄]] ; un événement est [variable (0 = A, 1 = B), complémentaire (0/1)]. */
 function tcount(c,es){
@@ -612,19 +667,22 @@ const PCTX=[
    bpos:'Un matin choisi au hasard, le bus est en retard. Quelle est la probabilité qu’il pleuve ?',
    bneg:'Un matin choisi au hasard, le bus est à l’heure. Quelle est la probabilité qu’il ne pleuve pas ?'}
 ];
-/* p = P(C), s = P_C(E), y = P_C̄(E), en pourcentages. */
+/* p = P(C), s = P_C(E), y = P_C̄(E) : en pourcentages, ou directement en fractions pour les énoncés à objets (q.obj défini). */
+function pF(q,k){return q.obj!==undefined?q[k]:pc(q[k]);}
 function pVals(q){
-  const p=pc(q.p),s=pc(q.s),y=pc(q.y),np=fcomp(p);
+  const p=pF(q,'p'),s=pF(q,'s'),y=pF(q,'y'),np=fcomp(p);
   const cE=fmul(p,s),ncE=fmul(np,y),pE=fadd(cE,ncE);
   const cnE=fmul(p,fcomp(s)),ncnE=fmul(np,fcomp(y)),pnE=fadd(cnE,ncnE);
   return {p:p,s:s,y:y,np:np,cE:cE,ncE:ncE,pE:pE,cnE:cnE,ncnE:ncnE,pnE:pnE};
 }
 function pTree(q,show,leaves,hl){
-  const C=PCTX[q.ctx],v=pVals(q);
+  const C=PX(q),v=pVals(q);
   const t={pa:v.p,pna:v.np,b1:v.s,nb1:fcomp(v.s),b2:v.y,nb2:fcomp(v.y),ab:v.cE,anb:v.cnE,nab:v.ncE,nanb:v.ncnE};
   return treeFig([C.c,C.e],t,show,leaves,'Arbre pondéré complet : '+C.c+' puis '+C.e,hl);
 }
-function pGen(lv,bayes){
+/* force : 'obj' = énoncé à objets (deux urnes, pièce truquée), 'pct' = énoncé en pourcentages ; sinon 30 % d'objets dès le niveau moyen. */
+function pGen(lv,bayes,force){
+  if(force==='obj'||(force!=='pct'&&lv>0&&Math.random()<0.3))return objGen(lv,bayes);
   let ctx;
   do{ctx=rnd(0,PCTX.length-1);}while(PCTX[ctx].rare&&lv===0);
   let p,s,y,comp,ask;
@@ -642,9 +700,10 @@ function pGen(lv,bayes){
   }
   return {ctx:ctx,p:p,s:s,y:y,comp:comp,ask:ask};
 }
-function pIntro(q){const C=PCTX[q.ctx];return C.intro(q.p,q.s,q.y,q.comp)+' '+C.defs;}
+function pIntro(q){const C=PX(q);return q.obj!==undefined?C.intro+' '+C.defs+C.fig:C.intro(q.p,q.s,q.y,q.comp)+' '+C.defs;}
 function pExplainTree(q){
-  const C=PCTX[q.ctx],v=pVals(q);
+  const C=PX(q),v=pVals(q);
+  if(q.obj!==undefined)return C.expl;
   let t='<strong>Arbre pondéré</strong> : P('+C.c+') = '+q.p+'/100 = '+fmtP(v.p)+', donc P('+ov(C.c)+') = 1 − '+fmtP(v.p)+' = '+fmtP(v.np)+'.<br>';
   t+=PQ(C.c,C.e)+' = '+fmtP(v.s)+'.<br>';
   if(q.comp)t+='Piège : on donne '+(100-q.y)+NB+'% pour le cas contraire, donc '+PQ(ov(C.c),C.e)+' = 1 − '+fmtP(fcomp(v.y))+' = '+fmtP(v.y)+'.<br>';
@@ -652,11 +711,75 @@ function pExplainTree(q){
   return t;
 }
 
+/* ---------- Énoncés à objets : deux contenants choisis par une pièce ou un dé (obj = 0), pièce truquée (obj = 1) ---------- */
+const URN_CH={
+  piece:function(q,O){return {txt:'On lance une pièce équilibrée : si elle tombe sur pile, '+O.take+' '+O.in1+', sinon '+O.in2+'.',why:'la pièce tombe sur pile'};},
+  de:function(q,O){const f=['un 1','1 ou 2','1, 2 ou 3','1, 2, 3 ou 4'][q.k-1];return {txt:'On lance un dé équilibré à six faces : s’il donne '+f+', '+O.take+' '+O.in1+', sinon '+O.in2+'.',why:q.k+' face'+(q.k>1?'s':'')+' sur 6'};},
+  de4:function(q,O){const f=q.k===1?'1':'1, 2 ou 3';return {txt:'On lance un dé tétraédrique équilibré, dont les faces sont numérotées de 1 à 4 : s’il donne '+f+', '+O.take+' '+O.in1+', sinon '+O.in2+'.',why:q.k+' face'+(q.k>1?'s':'')+' sur 4'};}
+};
+/* Deux contenants dessinés côte à côte. */
+function objFig2(o,c1,c2,labs){
+  const O=OBJ[o],parts=[c1,c2];
+  let H=0;parts.forEach(function(c){const n=c[0]+c[1];H=Math.max(H,16+Math.ceil(n/5)*26);});
+  let g='',x0=0;
+  parts.forEach(function(counts,j){
+    const items=[];counts.forEach(function(k,ci){for(let i=0;i<k;i++)items.push(O.cols[ci].c);});
+    const cols=Math.min(items.length,5),W=16+cols*26;
+    g+='<rect class="ur" x="'+(x0+2)+'" y="2" width="'+(W-4)+'" height="'+(H-4)+'" rx="10"/>';
+    items.forEach(function(c,i){g+=objShape(O,c,x0+21+(i%cols)*26,21+Math.floor(i/cols)*26);});
+    g+='<text class="gh" x="'+(x0+W/2)+'" y="'+(H+15)+'" text-anchor="middle">'+labs[j]+'</text>';
+    x0+=W+24;
+  });
+  const W=x0-24;
+  return '<svg class="graph" style="max-width:'+Math.round(W*1.35)+'px" viewBox="0 0 '+W+' '+(H+22)+'" role="img" aria-label="'+cap1(O.two)+' : '+nObj(O,c1[0],0)+' et '+nObj(O,c1[1],1)+' ; '+nObj(O,c2[0],0)+' et '+nObj(O,c2[1],1)+'">'+g+'</svg>';
+}
+function objGen(lv,bayes){
+  const ask=bayes?(lv===2&&Math.random()<0.4?'neg':'pos'):pick(lv===2?['E','nE']:['E','E','nE']);
+  if(lv===2&&Math.random()<0.4){
+    const nP=rnd(2,4),t=pick([F(3,4),F(2,3),F(4,5),F(9,10),F(1,1)]);
+    return {obj:1,nP:nP,p:F(1,nP),s:t,y:F(1,2),comp:false,ask:ask};
+  }
+  const o=rnd(0,2),ce=rnd(0,1),ch=pick(lv===2?['piece','de','de4']:['piece','de']);
+  const k=ch==='piece'?1:(ch==='de'?rnd(1,4):pick([1,3]));
+  let n1,x1,n2,x2;
+  do{n1=rnd(4,8);n2=rnd(4,8);x1=rnd(1,n1-1);x2=rnd(1,n2-1);}while(x1*n2===x2*n1);
+  return {obj:0,o:o,ce:ce,ch:ch,k:k,n1:n1,x1:x1,n2:n2,x2:x2,p:ch==='piece'?F(1,2):F(k,ch==='de'?6:4),s:F(x1,n1),y:F(x2,n2),comp:false,ask:ask};
+}
+/* Contexte d'un énoncé à objets, construit à partir de la question (mêmes champs que PCTX). */
+function uCtx(q){
+  if(q.obj===1){
+    const t=q.s,eq=q.nP-1;
+    return {c:'T',e:'S',one:'une pièce',et:'la pièce tombe sur pile',
+      intro:'Dans une poche, il y a '+q.nP+' pièces d’apparence identique : '+(eq===1?'une pièce équilibrée':eq+' pièces équilibrées')+' et une pièce truquée '+(t[0]===t[1]?'qui a pile sur ses deux faces':'qui tombe sur pile avec la probabilité '+fmtP(t))+'. On prend une pièce au hasard et on la lance.',
+      defs:'On note T l’événement « la pièce choisie est truquée » et S l’événement « la pièce tombe sur pile ».',fig:'',
+      qE:'la probabilité que la pièce tombe sur pile',qnE:'la probabilité que la pièce tombe sur face',
+      bpos:'La pièce est tombée sur pile. Quelle est la probabilité que ce soit la pièce truquée ?',
+      bneg:'La pièce est tombée sur face. Quelle est la probabilité que ce soit une pièce équilibrée ?',
+      rep:'On répète trois fois cette expérience, de façon indépendante (la pièce est remise dans la poche à chaque fois). Un succès est « la pièce tombe sur pile ».',
+      expl:'<strong>Arbre pondéré</strong> : P(T) = '+fmtP(q.p)+' (une pièce truquée sur '+q.nP+'), donc P('+ov('T')+') = 1 − '+fmtP(q.p)+' = '+fmtP(fcomp(q.p))+'.<br>'
+        +PQ('T','S')+' = '+fmtP(t)+' (pièce truquée) et '+PQ(ov('T'),'S')+' = 1/2 (pièce équilibrée).<br>'};
+  }
+  const O=OBJ[q.o],col=O.cols[q.ce],oth=O.cols[1-q.ce],ch=URN_CH[q.ch](q,O);
+  const cnt=function(n,x){return [q.ce===0?x:n-x,q.ce===0?n-x:x];};
+  const inside=function(inN,n,x,K){const r=F(x,n);return cap1(inN)+', '+x+' '+(x>1?O.ns:O.n)+' sur '+n+' '+(x>1?'sont '+col.p:'est '+col.s)+' : '+K+' = '+x+'/'+n+(r[1]!==n?' = '+fmtP(r):'')+'.<br>';};
+  return {c:O.cl,e:col.l,one:O.n,et:O.taken+' est '+col.s,
+    intro:'On dispose de '+O.two+'. '+cap1(O.b1)+' contient '+nObj(O,q.x1,q.ce)+' et '+nObj(O,q.n1-q.x1,1-q.ce)+' ; '+O.b2+' contient '+nObj(O,q.x2,q.ce)+' et '+nObj(O,q.n2-q.x2,1-q.ce)+'. '+ch.txt,
+    defs:'On note '+O.cl+' l’événement « '+O.from1+' » et '+col.l+' l’événement « '+O.taken+' est '+col.s+' ».',
+    fig:objFig2(q.o,cnt(q.n1,q.x1),cnt(q.n2,q.x2),[cap1(O.b1),cap1(O.b2)]),
+    qE:'la probabilité que '+O.taken+' soit '+col.s,qnE:'la probabilité que '+O.taken+' soit '+oth.s,
+    bpos:cap1(O.taken)+' est '+col.s+'. Quelle est la probabilité qu’'+O.pr+' ait été '+O.pp+' '+O.in1+' ?',
+    bneg:cap1(O.taken)+' est '+oth.s+'. Quelle est la probabilité qu’'+O.pr+' ait été '+O.pp+' '+O.in2+' ?',
+    rep:'On répète trois fois cette expérience complète, de façon indépendante (l’objet tiré est remis à chaque fois). Un succès est « '+O.taken+' est '+col.s+' ».',
+    expl:'<strong>Arbre pondéré</strong> : P('+O.cl+') = '+fmtP(q.p)+' ('+ch.why+'), donc P('+ov(O.cl)+') = 1 − '+fmtP(q.p)+' = '+fmtP(fcomp(q.p))+'.<br>'
+      +inside(O.in1,q.n1,q.x1,PQ(O.cl,col.l))+inside(O.in2,q.n2,q.x2,PQ(ov(O.cl),col.l))};
+}
+function PX(q){return q.obj!==undefined?uCtx(q):PCTX[q.ctx];}
+
 /* Fréquences naturelles : 10 000 personnes, donc tous les effectifs sont entiers (p % × s % × 10 000 = p × s). */
 function bigN(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,NB);}
 function freqCounts(q){return {C:100*q.p,nC:100*(100-q.p),CE:q.p*q.s,CnE:q.p*(100-q.s),nCE:(100-q.p)*q.y,nCnE:(100-q.p)*(100-q.y)};}
 function freqFig(q){
-  const C=PCTX[q.ctx],n=freqCounts(q),pos=q.ask!=='neg';
+  const C=PX(q),n=freqCounts(q),pos=q.ask!=='neg';
   let g='';
   function box(x,y,w,h,on,letter,comp,count){
     g+='<rect class="bx'+(on?' hl':'')+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7"/>';
@@ -687,6 +810,7 @@ const UNI=[];
   function numProps(wrap,n){
     const L=[['pair',function(x){return x%2===0;}],['impair',function(x){return x%2===1;}],['multiple de 3',function(x){return x%3===0;}],['premier',isPrime]];
     if(n===10)L.push(['multiple de 5',function(x){return x%5===0;}],['supérieur ou égal à 7',function(x){return x>=7;}],['inférieur ou égal à 4',function(x){return x<=4;}]);
+    else if(n===8)L.push(['multiple de 4',function(x){return x%4===0;}],['supérieur ou égal à 5',function(x){return x>=5;}],['inférieur ou égal à 3',function(x){return x<=3;}]);
     else L.push(['supérieur ou égal à 4',function(x){return x>=4;}],['inférieur ou égal à 2',function(x){return x<=2;}]);
     return L.map(function(p){return {t:wrap(p[0]),f:p[1]};});
   }
@@ -710,6 +834,31 @@ const UNI=[];
   UNI.push({intro:'On tire une carte au hasard dans un jeu de 32 cartes complété par 2 jokers.',subj:'la carte tirée',items:c.items,props:c.props});
   c=cards(13,11,10,12,9,11,0,true);
   UNI.push({intro:'On tire une carte au hasard dans un jeu de 52 cartes.',subj:'la carte tirée',items:c.items,props:c.props});
+  /* 5 : urne de boules colorées et numérotées (c = 1 rouge, 0 blanche ; k = numéro). */
+  const balls=[];for(let k=1;k<=6;k++)balls.push({c:1,k:k});for(let k=1;k<=4;k++)balls.push({c:0,k:k});
+  UNI.push({intro:'Une urne contient 6 boules rouges numérotées de 1 à 6 et 4 boules blanches numérotées de 1 à 4. On tire une boule au hasard.',subj:'la boule tirée',items:balls,props:[
+    {t:'est rouge',f:function(x){return x.c===1;}},{t:'est blanche',f:function(x){return x.c===0;}},
+    {t:'porte un numéro pair',f:function(x){return x.k%2===0;}},{t:'porte un numéro impair',f:function(x){return x.k%2===1;}},
+    {t:'porte le numéro 1',f:function(x){return x.k===1;}},{t:'porte un numéro inférieur ou égal à 2',f:function(x){return x.k<=2;}}]});
+  /* 6 : deux pièces (0 = pile, 1 = face). */
+  UNI.push({intro:'On lance deux pièces équilibrées : une pièce de 1 €, puis une pièce de 2 €.',subj:'on obtient',items:[[0,0],[0,1],[1,0],[1,1]],props:[
+    {t:'pile avec la pièce de 1 €',f:function(x){return x[0]===0;}},{t:'pile avec la pièce de 2 €',f:function(x){return x[1]===0;}},
+    {t:'deux faces identiques',f:function(x){return x[0]===x[1];}},{t:'au moins un pile',f:function(x){return x[0]===0||x[1]===0;}},
+    {t:'exactement un pile',f:function(x){return x[0]!==x[1];}},{t:'deux fois face',f:function(x){return x[0]===1&&x[1]===1;}}]});
+  /* 7 : dé à huit faces. */
+  UNI.push({intro:'On lance un dé équilibré à huit faces, numérotées de 1 à 8.',subj:'le résultat',items:nums(8),props:numProps(function(a){return 'est '+a;},8)});
+  /* Dessin de chaque univers : colonnes, taille des cases, étiquette de chaque issue. */
+  const card32=function(x){return x.r<0?'J':RANKS32[x.r]+SUITS[x.s];},redCard=function(x){return x.s===1||x.s===2;};
+  const FIGS=[
+    {cols:6,cw:44,ch:44,gap:5,lab:String},
+    {cols:5,cw:44,ch:44,gap:5,round:true,lab:String},
+    {cols:8,cw:36,ch:30,gap:5,lab:card32,red:redCard},
+    {cols:8,cw:36,ch:30,gap:5,lab:card32,red:redCard},
+    {cols:13,cw:24,ch:30,gap:2,sm:true,lab:function(x){return RANKS52[x.r]+SUITS[x.s];},red:redCard},
+    {cols:5,cw:44,ch:44,gap:5,ball:true,lab:function(x){return String(x.k);}},
+    {cols:4,cw:52,ch:40,gap:6,lab:function(x){return ['P','F'][x[0]]+' '+['P','F'][x[1]];}},
+    {cols:8,cw:34,ch:34,gap:5,lab:String}];
+  UNI.forEach(function(U,i){U.fig=FIGS[i];});
 })();
 function ucnt(U,a,b){
   let nA=0,nB=0,nAB=0;
@@ -717,17 +866,19 @@ function ucnt(U,a,b){
   return {N:U.items.length,nA:nA,nB:nB,nAB:nAB};
 }
 function uEv(U,i){return '« '+U.subj+' '+U.props[i].t+' »';}
+/* On choisit d'abord l'univers (chacun a la même chance), puis un couple d'événements qui convient. */
 function uPair(units,pred){
-  const all=[];
+  const byU=[];
   units.forEach(function(ui){
-    const U=UNI[ui];
+    const U=UNI[ui],all=[];
     for(let a=0;a<U.props.length;a++)for(let b=0;b<U.props.length;b++){
       if(a===b)continue;
       const c=ucnt(U,a,b);
       if(pred(c))all.push({u:ui,a:a,b:b});
     }
+    if(all.length)byU.push(all);
   });
-  return all.length?pick(all):null;
+  return byU.length?pick(pick(byU)):null;
 }
 
 /* ---------- Formule P_A(B) = P(A ∩ B) / P(A) ---------- */
@@ -740,33 +891,40 @@ const SUITS=['♠','♥','♦','♣'];
 const RANKS32=['7','8','9','10','V','D','R','A'],RANKS52=['2','3','4','5','6','7','8','9','10','V','D','R','A'];
 /* Univers d'une expérience (dé, urne, cartes) : cases colorées selon l'appartenance à A et à B. */
 function universeFig(ui,a,b){
-  const U=UNI[ui],items=U.items;
-  const cols=ui===0?6:(ui===1?5:(ui===4?13:8)),cw=ui<2?44:(ui===4?24:36),chh=ui<2?44:30,gap=ui===4?2:5;
+  const U=UNI[ui],items=U.items,G=U.fig;
+  const cols=G.cols,cw=G.cw,chh=G.ch,gap=G.gap;
   const rows=Math.ceil(items.length/cols),W=20+cols*(cw+gap)-gap,H=20+rows*(chh+gap)-gap;
   let g='';
   items.forEach(function(x,i){
     const ia=U.props[a].f(x),ib=U.props[b].f(x),k=ia&&ib?'u-ab':(ia?'u-a':(ib?'u-b':'u-n'));
     const cx=10+(i%cols)*(cw+gap),cy=10+Math.floor(i/cols)*(chh+gap);
-    let t;
-    if(ui<2)t=String(x);else if(x.r<0)t='J';else t=(ui===4?RANKS52:RANKS32)[x.r]+SUITS[x.s];
-    const red=ui>=2&&(x.s===1||x.s===2);
-    g+='<rect class="uc '+k+'" x="'+cx+'" y="'+cy+'" width="'+cw+'" height="'+chh+'" rx="'+(ui===1?cw/2:5)+'"/>';
-    g+='<text class="ut'+(k==='u-ab'?' t-ab':'')+(red?' red':'')+(ui===4?' sm':'')+'" x="'+(cx+cw/2)+'" y="'+(cy+chh/2+4.5)+'" text-anchor="middle">'+t+'</text>';
+    g+='<rect class="uc '+k+'" x="'+cx+'" y="'+cy+'" width="'+cw+'" height="'+chh+'" rx="'+(G.round?cw/2:5)+'"/>';
+    let tc='ut';
+    /* Boule colorée dessinée dans la case : la case garde la couleur de A et B, la boule sa propre couleur. */
+    if(G.ball){g+='<circle class="'+(x.c===1?'br':'bb')+'" cx="'+(cx+cw/2)+'" cy="'+(cy+chh/2)+'" r="'+(cw/2-7)+'"/>';if(x.c===1)tc+=' t-w';}
+    else{if(k==='u-ab')tc+=' t-ab';if(G.red&&G.red(x))tc+=' red';}
+    if(G.sm)tc+=' sm';
+    g+='<text class="'+tc+'" x="'+(cx+cw/2)+'" y="'+(cy+chh/2+4.5)+'" text-anchor="middle">'+G.lab(x)+'</text>';
   });
   return '<svg class="graph wide" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Univers : les issues possibles, colorées selon A et B">'+g+'</svg>'
     +'<p class="legend"><span class="sw ab"></span> A et B <span class="sw a"></span> A seulement <span class="sw b"></span> B seulement</p>';
 }
-/* Urne dessinée : boules blanches, rouges, vertes. */
-function urnFig(b,r,v){
-  const balls=[];
-  for(let i=0;i<b;i++)balls.push('bb');
-  for(let i=0;i<r;i++)balls.push('br');
-  for(let i=0;i<(v||0);i++)balls.push('bv');
-  const n=balls.length,cols=Math.min(n,10),rows=Math.ceil(n/cols),W=16+cols*26,H=16+rows*26;
-  let g='<rect class="ur" x="2" y="2" width="'+(W-4)+'" height="'+(H-4)+'" rx="10"/>';
-  balls.forEach(function(c,i){g+='<circle class="'+c+'" cx="'+(21+(i%cols)*26)+'" cy="'+(21+Math.floor(i/cols)*26)+'" r="10"/>';});
-  return '<svg class="graph" style="max-width:'+Math.round(W*1.5)+'px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Urne contenant '+b+' boules blanches, '+r+' rouges'+(v?' et '+v+' vertes':'')+'">'+g+'</svg>';
+/* Contenant dessiné (urne, sac, sachet, boîte) : counts[i] objets de la qualité i ; boules et billes en ronds, bonbons en papillotes, jetons en carrés. */
+function objShape(O,cls,x,y){
+  if(O.shape==='candy')return '<path class="'+cls+'" d="M'+(x-5)+' '+y+'l-5 -4.5v9z M'+(x+5)+' '+y+'l5 -4.5v9z"/><ellipse class="'+cls+'" cx="'+x+'" cy="'+y+'" rx="6.5" ry="5.5"/>';
+  if(O.shape==='token')return '<rect class="'+cls+'" x="'+(x-9)+'" y="'+(y-9)+'" width="18" height="18" rx="3"/>';
+  return '<circle class="'+cls+'" cx="'+x+'" cy="'+y+'" r="10"/>';
 }
+function objFig(o,counts){
+  const O=OBJ[o],items=[];
+  counts.forEach(function(k,ci){for(let i=0;i<k;i++)items.push(O.cols[ci].c);});
+  const n=items.length,cols=Math.min(n,10),rows=Math.ceil(n/cols),W=16+cols*26,H=16+rows*26;
+  let g='<rect class="ur" x="2" y="2" width="'+(W-4)+'" height="'+(H-4)+'" rx="10"/>';
+  items.forEach(function(c,i){g+=objShape(O,c,21+(i%cols)*26,21+Math.floor(i/cols)*26);});
+  const desc=counts.map(function(k,ci){return k?nObj(O,k,ci):null;}).filter(Boolean).join(', ');
+  return '<svg class="graph" style="max-width:'+Math.round(W*1.5)+'px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+cap1(O.box.replace(/^une? /,''))+' contenant '+desc+'">'+g+'</svg>';
+}
+function urnFig(b,r,v){return objFig(0,[b,r,v||0]);}
 /* Grille à double entrée (deux dés, dé et pièce, deux tirages) : cell(i,j) = {on, t}. */
 function gridFig(rl,cl,cell,o){
   const cw=o.cw||34,ch=o.ch||28,X0=58,Y0=36,W=X0+cl.length*cw+10,H=Y0+rl.length*ch+10;
@@ -899,13 +1057,13 @@ function hybridMode(o){
     explain:function(q){return isQ(q)?o.qcm.explain(q):num.explain(q);}};
 }
 const FORMULA=hybridMode({
-  label:'Traduire et calculer',desc:'Passer d’une phrase à la notation '+PQ('A','B')+', puis calculer sur un dé, une urne ou un jeu de cartes (dessiné).',target:{facile:30,moyen:40,difficile:60},
+  label:'Traduire et calculer',desc:'Passer d’une phrase à la notation '+PQ('A','B')+', puis calculer sur un dé, une urne, deux pièces ou un jeu de cartes (dessinés).',target:{facile:30,moyen:40,difficile:60},
   isQ:function(q){return q.kind==='trad';},qcm:TRAD,num:FORMULA_NUM,
   gen(L){
     const kind=pick([['cond','inter','trad','univ'],['trad','trad','univ','univ','inter','cond'],['trad','univ','univ','base']][L.lv]);
     if(kind==='trad')return tradGen(L.lv);
     if(kind==='univ'){
-      const pr=uPair(L.lv===0?[0,1]:(L.lv===1?[0,1,2]:[0,1,2,4]),function(c){return c.nA>0&&c.nAB>0&&(L.lv===2||c.nAB<c.nA);});
+      const pr=uPair(L.lv===0?[0,1,7]:(L.lv===1?[0,1,2,5,7]:[0,1,2,4,5,6]),function(c){return c.nA>0&&c.nAB>0&&(L.lv===2||c.nAB<c.nA);});
       return {m:'formula',kind:'univ',u:pr.u,a:pr.a,b:pr.b};
     }
     return {m:'formula',kind:kind,pa:F(L.lv===0?rnd(2,9)*10:rnd(1,19)*5,100),c:F(rnd(1,9)*10,100)};
@@ -940,13 +1098,13 @@ const TREE=numMode({
     return [v[['ab','anb','nab','nanb'][2*q.e[0]+q.e[1]]]];
   },
   labels(q){
-    if(q.kind==='build'){const C=PCTX[q.ctx];return [PP(C.c)+' =',PQ(C.c,C.e)+' =',PQ(ov(C.c),C.e)+' =',PP(cap(ov(C.c),C.e))+' ='];}
+    if(q.kind==='build'){const C=PX(q);return [PP(C.c)+' =',PQ(C.c,C.e)+' =',PQ(ov(C.c),C.e)+' =',PP(cap(ov(C.c),C.e))+' ='];}
     if(q.kind==='comp')return [PP(ov('A'))+' =',PQ('A',ov('B'))+' =',PQ(ov('A'),ov('B'))+' ='];
     if(q.kind==='rev')return [PQ('A','B')+' =',PP(cap(ov('A'),ov('B')))+' ='];
     return [PP(cap(E('A',q.e[0]),E('B',q.e[1])))+' ='];
   },
   prompt(q){
-    if(q.kind==='build'){const C=PCTX[q.ctx];return pIntro(q)+' Complète l’arbre pondéré ci-dessous (les « ? » sont à écrire sous forme de probabilités), puis calcule '+m(PP(cap(ov(C.c),C.e)))+'.'+pTree(q,[],[]);}
+    if(q.kind==='build'){const C=PX(q);return pIntro(q)+' Complète l’arbre pondéré ci-dessous (les « ? » sont à écrire sous forme de probabilités), puis calcule '+m(PP(cap(ov(C.c),C.e)))+'.'+pTree(q,[],[]);}
     const v=treeVals(q);
     if(q.kind==='comp')return 'Voici un arbre pondéré incomplet. '+treeFig(['A','B'],v,['pa','b1','b2'],[],'Arbre pondéré : P(A), P_A(B) et P_Ā(B) donnés, les autres branches à compléter')+'Complète l’arbre : calcule les trois probabilités marquées « ? ».';
     if(q.kind==='inter1')return 'Voici un arbre pondéré. '+treeFig(['A','B'],v,['pa','pna','b1','nb1','b2','nb2'],[],'Arbre pondéré complet')+'Calcule '+m(PP(cap(E('A',q.e[0]),E('B',q.e[1]))))+'.';
@@ -955,7 +1113,7 @@ const TREE=numMode({
   },
   explain(q){
     if(q.kind==='build'){
-      const C=PCTX[q.ctx],w=pVals(q);
+      const C=PX(q),w=pVals(q);
       return 'On traduit chaque phrase de l’énoncé en probabilité, sur la bonne branche.<br>'+pExplainTree(q)
         +'Intersection : on multiplie le long du chemin '+ov(C.c)+' → '+C.e+' : P('+cap(ov(C.c),C.e)+') = P('+ov(C.c)+') × '+PQ(ov(C.c),C.e)+' = '+dot(w.np,w.y)+' = <strong>'+fmtP(w.ncE)+'</strong>.'
         +pTree(q,['pa','pna','b1','nb1','b2','nb2'],['ab','anb','nab','nanb'],['nab']);
@@ -988,10 +1146,10 @@ const TOTAL=numMode({
   label:'Probabilités totales',desc:'Calculer P(T) à partir d’un énoncé : P(T) = P(M ∩ T) + P('+ov('M')+' ∩ T).',target:{facile:50,moyen:70,difficile:90},
   gen(L){const o=pGen(L.lv,false);o.m='total';return o;},
   vals(q){const v=pVals(q);return [q.ask==='E'?v.pE:v.pnE];},
-  labels(q){const C=PCTX[q.ctx];return [PP(q.ask==='E'?C.e:ov(C.e))+' ='];},
-  prompt(q){const C=PCTX[q.ctx];return pIntro(q)+' Calcule '+(q.ask==='E'?C.qE:C.qnE)+'.';},
+  labels(q){const C=PX(q);return [PP(q.ask==='E'?C.e:ov(C.e))+' ='];},
+  prompt(q){const C=PX(q);return pIntro(q)+' Calcule '+(q.ask==='E'?C.qE:C.qnE)+'.';},
   explain(q){
-    const C=PCTX[q.ctx],v=pVals(q),neg=q.ask==='nE';
+    const C=PX(q),v=pVals(q),neg=q.ask==='nE';
     const X=neg?ov(C.e):C.e,a=neg?v.cnE:v.cE,b=neg?v.ncnE:v.ncE,r=neg?v.pnE:v.pE;
     const s=neg?fcomp(v.s):v.s,y=neg?fcomp(v.y):v.y;
     return pExplainTree(q)
@@ -1004,28 +1162,30 @@ const TOTAL=numMode({
 
 /* ---------- Probabilité d'une cause ---------- */
 const BAYES=numMode({
-  label:'Probabilité d’une cause',desc:'Inverser le conditionnement : '+PQ('T','M')+' = P(M ∩ T) / P(T), avec les probabilités totales.',target:{facile:60,moyen:90,difficile:120},
+  label:'Probabilité d’une cause',desc:'Inverser le conditionnement : '+PQ('T','M')+' = P(M ∩ T) / P(T), avec les probabilités totales (dépistage, deux urnes, pièce truquée…).',target:{facile:60,moyen:90,difficile:120},
   gen(L){const o=pGen(L.lv,true);o.m='bayes';return o;},
   vals(q){const v=pVals(q);return [q.ask==='pos'?fdiv(v.cE,v.pE):fdiv(v.ncnE,v.pnE)];},
-  labels(q){const C=PCTX[q.ctx];return [q.ask==='pos'?PQ(C.e,C.c)+' =':PQ(ov(C.e),ov(C.c))+' ='];},
-  prompt(q){const C=PCTX[q.ctx];return pIntro(q)+' '+(q.ask==='pos'?C.bpos:C.bneg);},
+  labels(q){const C=PX(q);return [q.ask==='pos'?PQ(C.e,C.c)+' =':PQ(ov(C.e),ov(C.c))+' ='];},
+  prompt(q){const C=PX(q);return pIntro(q)+' '+(q.ask==='pos'?C.bpos:C.bneg);},
   explain(q){
-    const C=PCTX[q.ctx],v=pVals(q),pos=q.ask==='pos',n=freqCounts(q);
+    const C=PX(q),v=pVals(q),pos=q.ask==='pos',n=freqCounts(q);
     const E1=pos?C.e:ov(C.e),C1=pos?C.c:ov(C.c);
     const num=pos?v.cE:v.ncnE,den=pos?v.pE:v.pnE,res=fdiv(num,den);
     const p1=pos?v.p:v.np,s1=pos?v.s:fcomp(v.y),p2=pos?v.np:v.p,y1=pos?v.y:fcomp(v.s);
+    const formulas=pExplainTree(q)
+      +'On cherche '+PQ(E1,C1)+' = P('+cap(C1,E1)+') / P('+E1+').<br>'
+      +'Numérateur : P('+cap(C1,E1)+') = '+dot(p1,s1)+' = '+fmtP(num)+'.<br>'
+      +'Dénominateur (probabilités totales) : P('+E1+') = '+dot(p1,s1)+' + '+dot(p2,y1)+' = '+fmtP(den)+'.<br>'
+      +PQ(E1,C1)+' = '+fpar(num)+' / '+fpar(den)+' = <strong>'+fmtBoth(res)+'</strong>.';
+    if(q.obj!==undefined)return formulas+pTree(q,['pa','pna','b1','nb1','b2','nb2'],['ab','anb','nab','nanb'],pos?['ab','nab']:['anb','nanb'])
+      +'<p class="legend">En couleur, les chemins qui mènent à '+E1+' : leur somme est le dénominateur, le chemin qui passe par '+C1+' est le numérateur.</p>';
     const a=pos?n.CE:n.nCnE,tot=pos?n.CE+n.nCE:n.nCnE+n.CnE;
     return '<strong>En fréquences naturelles</strong> : imaginons '+bigN(10000)+' '+C.pop+'.<br>'
       +'• '+bigN(n.C)+' vérifient '+C.c+' ('+q.p+NB+'%), dont '+bigN(n.CE)+' vérifient '+C.e+' ('+q.s+NB+'%).<br>'
       +'• '+bigN(n.nC)+' vérifient '+ov(C.c)+' ('+(100-q.p)+NB+'%), dont '+bigN(n.nCE)+' vérifient '+C.e+' ('+q.y+NB+'%).<br>'
       +'Parmi les '+bigN(tot)+' cas où '+E1+' est réalisé, '+bigN(a)+' viennent de '+C1+' : '+PQ(E1,C1)+' = '+bigN(a)+' / '+bigN(tot)+' = <strong>'+fmtBoth(res)+'</strong>.'
       +freqFig(q)
-      +'<strong>Avec les formules</strong> (même calcul sur des probabilités) :<br>'
-      +pExplainTree(q)
-      +'On cherche '+PQ(E1,C1)+' = P('+cap(C1,E1)+') / P('+E1+').<br>'
-      +'Numérateur : P('+cap(C1,E1)+') = '+dot(p1,s1)+' = '+fmtP(num)+'.<br>'
-      +'Dénominateur (probabilités totales) : P('+E1+') = '+dot(p1,s1)+' + '+dot(p2,y1)+' = '+fmtP(den)+'.<br>'
-      +PQ(E1,C1)+' = '+fmtP(num)+' / '+fmtP(den)+' = <strong>'+fmtBoth(res)+'</strong>.';
+      +'<strong>Avec les formules</strong> (même calcul sur des probabilités) :<br>'+formulas;
   }
 });
 
@@ -1092,7 +1252,7 @@ function indGen(L,forced){
     const q={m:'indep',kind:kind,ctx:rnd(0,TCTX.length-1),c:c};
     return indOf(q)===ind&&c[0][1]>=1?q:indGen(L,ind);
   }
-  const pr=uPair(L.lv===1?[0,1,2]:[0,1,2,3,4],function(c){return c.nA>0&&c.nB>0&&(c.nAB*c.N===c.nA*c.nB)===ind&&(L.lv===2||c.nAB>0);});
+  const pr=uPair(L.lv===1?[0,1,2,5,7]:[0,1,2,3,4,5,6,7],function(c){return c.nA>0&&c.nB>0&&(c.nAB*c.N===c.nA*c.nB)===ind&&(L.lv===2||c.nAB>0);});
   return pr?{m:'indep',kind:'univ',u:pr.u,a:pr.a,b:pr.b}:indGen(L,ind);
 }
 const INDEP={
@@ -1137,7 +1297,10 @@ const ICTX=[
   {A:'la machine 1 tombe en panne',B:'la machine 2 tombe en panne',intro:'Un jour donné, la machine 1 tombe en panne avec la probabilité {a} et la machine 2 avec la probabilité {b}.'},
   {A:'le joueur réussit son premier lancer franc',B:'le joueur réussit son second lancer franc',intro:'Un joueur réussit son premier lancer franc avec la probabilité {a} et son second avec la probabilité {b}.'},
   {A:'le premier feu est vert',B:'le second feu est vert',intro:'Sur un trajet, la probabilité que le premier feu soit vert est {a} et celle que le second feu soit vert est {b}.'},
-  {A:'le capteur 1 détecte l’intrusion',B:'le capteur 2 détecte l’intrusion',intro:'Un système d’alarme comporte deux capteurs indépendants : le capteur 1 détecte une intrusion avec la probabilité {a} et le capteur 2 avec la probabilité {b}.'}
+  {A:'le capteur 1 détecte l’intrusion',B:'le capteur 2 détecte l’intrusion',intro:'Un système d’alarme comporte deux capteurs indépendants : le capteur 1 détecte une intrusion avec la probabilité {a} et le capteur 2 avec la probabilité {b}.'},
+  {A:'la bille tirée dans le sac 1 est bleue',B:'la bille tirée dans le sac 2 est bleue',intro:'On tire une bille dans chacun de deux sacs. La probabilité de tirer une bille bleue est {a} dans le sac 1 et {b} dans le sac 2.'},
+  {A:'Léa pioche un bonbon à la fraise',B:'Hugo pioche un bonbon à la fraise',intro:'Léa et Hugo piochent chacun un bonbon dans leur propre sachet. Léa tombe sur un bonbon à la fraise avec la probabilité {a}, Hugo avec la probabilité {b}.'},
+  {A:'la première pièce tombe sur pile',B:'la seconde pièce tombe sur pile',intro:'On lance deux pièces truquées : la première tombe sur pile avec la probabilité {a}, la seconde avec la probabilité {b}.'}
 ];
 const ISMALL=[F(5,1000),F(1,100),F(2,100),F(4,100),F(5,100),F(12,100),F(15,100),F(35,100),F(42,100),F(63,100),F(8,10)];
 function icVals(q){
@@ -1199,62 +1362,122 @@ const CALCIND=numMode({
   }
 });
 
-/* ---------- Deux épreuves successives indépendantes ---------- */
+/* ---------- Deux épreuves successives : tirages avec ou sans remise, dés, pièces ---------- */
 const DICE_EV=[
   ['un 6',F(1,6),function(x){return x===6;}],['un nombre pair',F(1,2),function(x){return x%2===0;}],
   ['un multiple de 3',F(1,3),function(x){return x%3===0;}],['un nombre supérieur ou égal à 5',F(1,3),function(x){return x>=5;}],
   ['un nombre impair',F(1,2),function(x){return x%2===1;}],['un nombre inférieur ou égal à 2',F(1,3),function(x){return x<=2;}]];
+/* Dé tétraédrique : faces numérotées de 1 à 4. */
+const TETRA_EV=[
+  ['un 4',F(1,4),function(x){return x===4;}],['un nombre pair',F(1,2),function(x){return x%2===0;}],
+  ['un nombre impair',F(1,2),function(x){return x%2===1;}],['un nombre inférieur ou égal à 3',F(3,4),function(x){return x<=3;}],
+  ['un 1',F(1,4),function(x){return x===1;}]];
+function dieEv(q){return (q.f===4?TETRA_EV:DICE_EV)[q.d];}
+function dieName(q){return q.f===4?'un dé tétraédrique équilibré (faces numérotées de 1 à 4)':'un dé équilibré à six faces';}
 const DD_EV=[
   ['un double (deux faces identiques)',function(a,b){return a===b;}],['une somme égale à 7',function(a,b){return a+b===7;}],
   ['au moins un 6',function(a,b){return a===6||b===6;}],['une somme supérieure ou égale à 10',function(a,b){return a+b>=10;}],
   ['deux nombres pairs',function(a,b){return a%2===0&&b%2===0;}],['deux nombres différents',function(a,b){return a!==b;}]];
 function ddCount(i){let c=0;for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)if(DD_EV[i][1](a,b))c++;return c;}
-const URN_EV={
-  BB:'deux boules blanches',RR:'deux boules rouges',BthenR:'une boule blanche puis une boule rouge (dans cet ordre)',
-  BR:'une boule blanche et une boule rouge (dans un ordre quelconque)',atB:'au moins une boule blanche',atR:'au moins une boule rouge'
-};
-/* Feuilles de l'arbre (BB, BR, RB, RR) qui réalisent chaque événement. */
+/* Deux lancers d'une pièce équilibrée. */
+const PP_EV=[
+  ['deux fois pile',function(a,b){return a===0&&b===0;}],['au moins une fois face',function(a,b){return a===1||b===1;}],
+  ['une fois pile et une fois face (dans un ordre quelconque)',function(a,b){return a!==b;}],
+  ['deux fois le même côté',function(a,b){return a===b;}],['pile au premier lancer, puis face au second',function(a,b){return a===0&&b===1;}]];
+function ppCount(i){let c=0;for(let a=0;a<2;a++)for(let b=0;b<2;b++)if(PP_EV[i][1](a,b))c++;return c;}
+/* Événements d'un double tirage à deux qualités (0 = première, 1 = seconde), et feuilles de l'arbre (00, 01, 10, 11) qui les réalisent. */
+function urnEvTxt(q){
+  const O=OB(q);
+  switch(q.ev){
+    case 'BB':return twoObj(O,0);
+    case 'RR':return twoObj(O,1);
+    case 'BthenR':return oneObj(O,0)+' puis '+oneObj(O,1)+' (dans cet ordre)';
+    case 'BR':return oneObj(O,0)+' et '+oneObj(O,1)+' (dans un ordre quelconque)';
+    case 'atB':return 'au moins '+oneObj(O,0);
+    default:return 'au moins '+oneObj(O,1);
+  }
+}
 const URN_LEAVES={BB:['ab'],RR:['nanb'],BthenR:['anb'],BR:['anb','nab'],atB:['ab','anb','nab'],atR:['anb','nab','nanb']};
+const LEAF_PATH={ab:['pa','b1'],anb:['pa','nb1'],nab:['pna','b2'],nanb:['pna','nb2']};
+/* Probabilités de l'arbre des deux tirages. Sans remise (kind 'sr'), le 2e niveau est conditionnel : il reste n − 1 objets. */
+function urn2(q,forceAvec){
+  const n=q.b+q.r,sr=q.kind==='sr'&&!forceAvec,m=sr?n-1:n,d=sr?1:0;
+  const pb=F(q.b,n),pr=F(q.r,n),bb=F(q.b-d,m),br=F(q.r,m),rb=F(q.b,m),rr=F(q.r-d,m);
+  return {pa:pb,pna:pr,b1:bb,nb1:br,b2:rb,nb2:rr,ab:fmul(pb,bb),anb:fmul(pb,br),nab:fmul(pr,rb),nanb:fmul(pr,rr)};
+}
+function urnVal(q,forceAvec){const v=urn2(q,forceAvec);return sumF(URN_LEAVES[q.ev].map(function(k){return v[k];}));}
 function rpVal(q){
-  if(q.kind==='dc')return fmul(DICE_EV[q.d][1],F(1,2));
+  if(q.kind==='dc')return fmul(dieEv(q)[1],F(1,2));
   if(q.kind==='dd')return F(ddCount(q.d),36);
+  if(q.kind==='pp')return F(ppCount(q.d),4);
   if(q.kind==='urn3'){
     const n=q.b+q.r+q.v,same=sumF([q.b,q.r,q.v].map(function(x){return fmul(F(x,n),F(x,n));}));
     return q.ev==='same'?same:fcomp(same);
   }
-  const n=q.b+q.r,pb=F(q.b,n),pr=F(q.r,n);
-  switch(q.ev){
-    case 'BB':return fmul(pb,pb);
-    case 'RR':return fmul(pr,pr);
-    case 'BthenR':return fmul(pb,pr);
-    case 'BR':return fmul(F(2),fmul(pb,pr));
-    case 'atB':return fcomp(fmul(pr,pr));
-    default:return fcomp(fmul(pb,pb));
-  }
+  return urnVal(q);
 }
 function urnTree(q){
-  const n=q.b+q.r,pb=F(q.b,n),pr=F(q.r,n);
-  const v={pa:pb,pna:pr,b1:pb,nb1:pr,b2:pb,nb2:pr,ab:fmul(pb,pb),anb:fmul(pb,pr),nab:fmul(pr,pb),nanb:fmul(pr,pr)};
-  return treeFig([['B','R'],['B','R']],v,['pa','pna','b1','nb1','b2','nb2'],['ab','anb','nab','nanb'],'Arbre des deux tirages avec remise, issues favorables en couleur',URN_LEAVES[q.ev]);
+  const O=OB(q),L=[O.cols[0].l,O.cols[1].l];
+  return treeFig([L,L],urn2(q),['pa','pna','b1','nb1','b2','nb2'],['ab','anb','nab','nanb'],'Arbre des deux tirages '+(q.kind==='sr'?'sans':'avec')+' remise, issues favorables en couleur',URN_LEAVES[q.ev]);
+}
+function urnExplain(q){
+  const O=OB(q),v=urn2(q),n=q.b+q.r,sr=q.kind==='sr',R='<strong>'+fmtP(rpVal(q))+'</strong>';
+  const L=[O.cols[0].l,O.cols[1].l],K=[q.b,q.r];
+  const leaf=function(k){const i=k==='ab'||k==='anb'?0:1,j=k==='ab'||k==='nab'?0:1;return '('+L[i]+' ; '+L[j]+')';};
+  /* Sans remise, on écrit les effectifs (3/6 × 2/5) : on voit qu'il reste un objet de moins au 2e tirage. */
+  const fac=function(k){
+    if(!sr)return dot(v[LEAF_PATH[k][0]],v[LEAF_PATH[k][1]]);
+    const i=k==='ab'||k==='anb'?0:1,j=k==='ab'||k==='nab'?0:1;
+    return K[i]+'/'+n+' × '+(K[j]-(i===j?1:0))+'/'+(n-1);
+  };
+  const P=function(k){return 'P'+leaf(k);};
+  let t;
+  if(!sr){
+    t='Tirages avec remise : les deux tirages sont identiques et indépendants, et au 2<sup>e</sup> niveau de l’arbre on retrouve les mêmes probabilités.<br>'
+      +'P('+L[0]+') = '+q.b+'/'+n+' = '+fmtP(v.pa)+' et P('+L[1]+') = '+q.r+'/'+n+' = '+fmtP(v.pna)+'.<br>';
+  }else{
+    t='Tirage sans remise : après le 1<sup>er</sup> tirage, il ne reste que '+(n-1)+' '+O.ns+', et leur composition dépend du premier résultat. Au 2<sup>e</sup> niveau de l’arbre, ce sont des <strong>probabilités conditionnelles</strong>.<br>'
+      +'1<sup>er</sup> tirage : P('+L[0]+') = '+q.b+'/'+n+' et P('+L[1]+') = '+q.r+'/'+n+'.<br>'
+      +'Si le 1<sup>er</sup> est '+L[0]+', il reste '+(q.b-1)+' '+L[0]+' et '+q.r+' '+L[1]+' : '+PQ(L[0],L[0])+' = '+(q.b-1)+'/'+(n-1)+', '+PQ(L[0],L[1])+' = '+q.r+'/'+(n-1)+'.<br>'
+      +'Si le 1<sup>er</sup> est '+L[1]+', il reste '+q.b+' '+L[0]+' et '+(q.r-1)+' '+L[1]+' : '+PQ(L[1],L[0])+' = '+q.b+'/'+(n-1)+', '+PQ(L[1],L[1])+' = '+(q.r-1)+'/'+(n-1)+'.<br>';
+  }
+  const ev=q.ev;
+  if(ev==='BB'||ev==='RR'||ev==='BthenR'){const k=URN_LEAVES[ev][0];t+=P(k)+' = '+fac(k)+' = '+R+'.';}
+  else if(ev==='BR')t+='Deux issues : '+leaf('anb')+' et '+leaf('nab')+'.<br>P = '+fac('anb')+' + '+fac('nab')+' = '+fmtP(v.anb)+' + '+fmtP(v.nab)+' = '+R+'.';
+  else{
+    const ci=ev==='atB'?0:1,k=ci===0?'nanb':'ab',none=(O.f?'aucune ':'aucun ')+O.n+' '+O.cols[ci].s;
+    t+='« Au moins '+oneObj(O,ci)+' » est le contraire de « '+none+' », c’est-à-dire '+leaf(k)+' : P = 1 − '+P(k)+' = 1 − '+fac(k)+' = 1 − '+fmtP(v[k])+' = '+R+'.';
+  }
+  if(sr)t+='<br>Avec remise, on aurait trouvé '+fmtP(urnVal(q,true))+' : retirer '+(O.f?'une ':'un ')+O.n+' change les probabilités du 2<sup>e</sup> tirage.';
+  return t+urnTree(q)+'<p class="legend">'+(sr?'Au 2<sup>e</sup> niveau, les probabilités dépendent du 1<sup>er</sup> tirage. ':'')+'Les chemins qui réalisent l’événement sont en couleur : on multiplie le long de chaque chemin, puis on additionne les chemins.</p>';
 }
 const REPET=numMode({
-  label:'Deux épreuves successives',desc:'Tirages avec remise (urne dessinée), dé puis pièce, deux dés : on multiplie, car les épreuves sont indépendantes.',target:{facile:40,moyen:60,difficile:80},
+  label:'Deux épreuves successives',desc:'Tirages avec ou sans remise (urne, sac de billes, sachet de bonbons, dessinés), pièces, dés : on multiplie le long de l’arbre.',target:{facile:40,moyen:60,difficile:80},
   gen(L){
-    const kind=pick([['urn','urn','urn'],['urn','urn','urn','dc','dd'],['urn','urn3','urn3','dc','dd','dd']][L.lv]);
-    if(kind==='dc')return {m:'repet',kind:kind,d:rnd(0,DICE_EV.length-1),side:pick(['pile','face'])};
+    const kind=pick([['urn','urn','urn','pp'],['urn','urn','sr','sr','dc','dd','pp'],['urn','urn3','sr','sr','dc','dd']][L.lv]);
+    if(kind==='dc'){const f=L.lv>0&&Math.random()<0.4?4:6;return {m:'repet',kind:kind,f:f,d:rnd(0,(f===4?TETRA_EV:DICE_EV).length-1),side:pick(['pile','face'])};}
     if(kind==='dd')return {m:'repet',kind:kind,d:rnd(0,DD_EV.length-1)};
-    if(kind==='urn3'){const n=pick([10,20]),b=rnd(2,n-4),r=rnd(1,n-b-2);return {m:'repet',kind:kind,b:b,r:r,v:n-b-r,ev:pick(['same','diff'])};}
+    if(kind==='pp')return {m:'repet',kind:kind,d:rnd(0,PP_EV.length-1)};
+    const o=rnd(0,OBJ.length-1);
+    if(kind==='urn3'){const n=pick([10,20]),b=rnd(2,n-4),r=rnd(1,n-b-2);return {m:'repet',kind:kind,o:o,b:b,r:r,v:n-b-r,ev:pick(['same','diff'])};}
+    if(kind==='sr'){
+      const n=pick([[5,6,8,10],[5,6,8,10],[6,7,9,10,12]][L.lv]),b=rnd(2,n-2);
+      return {m:'repet',kind:kind,o:o,b:b,r:n-b,ev:pick([['BB','RR','BthenR'],['BB','RR','BthenR','BR'],['BR','atB','atR','BB','RR']][L.lv])};
+    }
     const n=pick([[5,10],[4,5,10,20],[10,20,25]][L.lv]),b=rnd(1,n-1);
-    return {m:'repet',kind:kind,b:b,r:n-b,ev:pick([['BB','RR','BthenR'],['BB','RR','BthenR','BR','atB','atR'],['BR','atB','atR','BR']][L.lv])};
+    return {m:'repet',kind:kind,o:o,b:b,r:n-b,ev:pick([['BB','RR','BthenR'],['BB','RR','BthenR','BR','atB','atR'],['BR','atB','atR','BR']][L.lv])};
   },
   vals(q){return [rpVal(q)];},
   labels(){return ['Probabilité ='];},
   prompt(q){
-    if(q.kind==='dc')return 'On lance un dé équilibré à six faces, puis une pièce équilibrée. Calcule la probabilité d’obtenir '+DICE_EV[q.d][0]+' puis '+q.side+'.';
+    if(q.kind==='dc')return 'On lance '+dieName(q)+', puis une pièce équilibrée. Calcule la probabilité d’obtenir '+dieEv(q)[0]+' puis '+q.side+'.';
     if(q.kind==='dd')return 'On lance deux dés équilibrés à six faces. Calcule la probabilité d’obtenir '+DD_EV[q.d][0]+'.';
-    const base='Une urne contient '+bou(q.b,'blanche')+(q.kind==='urn3'?', ':' et ')+bou(q.r,'rouge')+(q.kind==='urn3'?' et '+bou(q.v,'verte'):'')+'. On tire une boule au hasard, on note sa couleur et on la remet dans l’urne ; puis on recommence.'+urnFig(q.b,q.r,q.kind==='urn3'?q.v:0);
-    if(q.kind==='urn3')return base+'Calcule la probabilité d’obtenir '+(q.ev==='same'?'deux boules de la même couleur':'deux boules de couleurs différentes')+'.';
-    return base+'Calcule la probabilité d’obtenir '+URN_EV[q.ev]+'.';
+    if(q.kind==='pp')return 'On lance deux fois de suite une pièce équilibrée. Calcule la probabilité d’obtenir '+PP_EV[q.d][0]+'.';
+    const O=OB(q),three=q.kind==='urn3';
+    const base=cap1(O.box)+' contient '+nObj(O,q.b,0)+(three?', ':' et ')+nObj(O,q.r,1)+(three?' et '+nObj(O,q.v,2):'')+'. '
+      +(q.kind==='sr'?O.sr:O.ar)+objFig(q.o||0,three?[q.b,q.r,q.v]:[q.b,q.r]);
+    if(three)return base+'Calcule la probabilité d’obtenir deux '+O.ns+' '+(q.ev==='same'?O.same:O.diff)+'.';
+    return base+'Calcule la probabilité d’obtenir '+urnEvTxt(q)+'.';
   },
   explain(q){
     const v=rpVal(q),R='<strong>'+fmtP(v)+'</strong>.';
@@ -1264,28 +1487,30 @@ const REPET=numMode({
         +'Les couples qui réalisent « '+DD_EV[q.d][0]+' » sont en couleur : il y en a '+K+'. P = '+K+'/36 = '+R
         +gridFig([1,2,3,4,5,6],[1,2,3,4,5,6],function(i,j){return {on:DD_EV[q.d][1](i+1,j+1),t:''};},{rt:'Dé 1',ct:'Dé 2',cw:34,ch:28});
     }
+    if(q.kind==='pp'){
+      const K=ppCount(q.d),S=['Pile','Face'];
+      return 'Les deux lancers sont indépendants : chacune des 4 issues (P ; P), (P ; F), (F ; P), (F ; F) a la probabilité 1/2 × 1/2 = 1/4.<br>'
+        +'Les issues qui réalisent « '+PP_EV[q.d][0]+' » sont en couleur : il y en a '+K+'. P = '+K+'/4 = '+R
+        +gridFig(S,S,function(i,j){const on=PP_EV[q.d][1](i,j);return {on:on,t:on?'1/4':''};},{rt:'Lancer 1',ct:'Lancer 2',cw:58,ch:28});
+    }
     if(q.kind==='dc'){
-      const d=DICE_EV[q.d],col=q.side==='pile'?0:1;
+      const d=dieEv(q),col=q.side==='pile'?0:1,f=q.f||6,rows=[];
+      for(let x=1;x<=f;x++)rows.push(x);
+      const cellP=fmtP(F(1,2*f));
       return 'Le dé et la pièce sont deux épreuves indépendantes : P = P('+d[0]+') × P('+q.side+') = '+dot(d[1],F(1,2))+' = '+R
-        +gridFig([1,2,3,4,5,6],['Pile','Face'],function(i,j){const on=d[2](i+1)&&j===col;return {on:on,t:on?'1/12':''};},{rt:'Dé',ct:'Pièce',cw:58,ch:28});
+        +gridFig(rows,['Pile','Face'],function(i,j){const on=d[2](i+1)&&j===col;return {on:on,t:on?cellP:''};},{rt:'Dé',ct:'Pièce',cw:58,ch:28});
     }
     if(q.kind==='urn3'){
+      const O=OB(q),Lt=O.cols.map(function(c){return c.l;});
       const n=q.b+q.r+q.v,t=[q.b,q.r,q.v].map(function(x){return F(x,n);}),sq=t.map(function(x){return fmul(x,x);}),same=q.ev==='same';
-      return 'Tirages avec remise : les deux tirages sont identiques et indépendants.<br>P(blanche) = '+fmtP(t[0])+', P(rouge) = '+fmtP(t[1])+', P(verte) = '+fmtP(t[2])+'.<br>'
-        +'Deux boules de la même couleur : (B ; B), (R ; R) ou (V ; V) : '+sq.map(fmtP).join(' + ')+' = '+fmtP(sumF(sq))+'.'
-        +(same?'<br>Donc P = '+R:'<br>« Couleurs différentes » est le contraire : P = 1 − '+fmtP(sumF(sq))+' = '+R)
-        +gridFig(['B','R','V'],['B','R','V'],function(i,j){return {on:(i===j)===same,t:fmtP(fmul(t[i],t[j]))};},{rt:'Tirage 1',ct:'Tirage 2',cw:66,ch:30})
+      return 'Tirages avec remise : les deux tirages sont identiques et indépendants.<br>'
+        +t.map(function(x,i){return 'P('+Lt[i]+') = '+fmtP(x)+' ('+O.cols[i].s+')';}).join(', ')+'.<br>'
+        +'Deux '+O.ns+' '+O.same+' : '+Lt.map(function(l){return '('+l+' ; '+l+')';}).join(', ').replace(/, ([^,]*)$/,' ou $1')+' : '+sq.map(fmtP).join(' + ')+' = '+fmtP(sumF(sq))+'.'
+        +(same?'<br>Donc P = '+R:'<br>« '+cap1(O.diff)+' » est le contraire : P = 1 − '+fmtP(sumF(sq))+' = '+R)
+        +gridFig(Lt,Lt,function(i,j){return {on:(i===j)===same,t:fmtP(fmul(t[i],t[j]))};},{rt:'Tirage 1',ct:'Tirage 2',cw:66,ch:30})
         +'<p class="legend">Chaque case est la probabilité du couple (tirage 1 ; tirage 2). Cases en couleur : celles qui conviennent.</p>';
     }
-    const n=q.b+q.r,pb=F(q.b,n),pr=F(q.r,n);
-    const head='Tirages avec remise : les deux tirages sont identiques et indépendants, et au 2<sup>e</sup> niveau de l’arbre on retrouve les mêmes probabilités.<br>P(B) = '+q.b+'/'+n+' = '+fmtP(pb)+' et P(R) = '+q.r+'/'+n+' = '+fmtP(pr)+'.<br>';
-    const tree=urnTree(q)+'<p class="legend">Les chemins qui réalisent l’événement sont en couleur : on multiplie le long de chaque chemin, puis on additionne les chemins.</p>';
-    if(q.ev==='BB')return head+'P(B ; B) = P(B) × P(B) = '+dot(pb,pb)+' = '+R+tree;
-    if(q.ev==='RR')return head+'P(R ; R) = P(R) × P(R) = '+dot(pr,pr)+' = '+R+tree;
-    if(q.ev==='BthenR')return head+'P(B ; R) = P(B) × P(R) = '+dot(pb,pr)+' = '+R+tree;
-    if(q.ev==='BR')return head+'Deux issues : (B ; R) et (R ; B), de même probabilité '+dot(pb,pr)+' = '+fmtP(fmul(pb,pr))+'.<br>P = 2 × '+fmtP(fmul(pb,pr))+' = '+R+tree;
-    if(q.ev==='atB')return head+'« Au moins une blanche » est le contraire de « aucune blanche » (R ; R) : P = 1 − P(R ; R) = 1 − '+dot(pr,pr)+' = 1 − '+fmtP(fmul(pr,pr))+' = '+R+tree;
-    return head+'« Au moins une rouge » est le contraire de « aucune rouge » (B ; B) : P = 1 − P(B ; B) = 1 − '+dot(pb,pb)+' = 1 − '+fmtP(fmul(pb,pb))+' = '+R+tree;
+    return urnExplain(q);
   }
 });
 
@@ -1297,7 +1522,10 @@ const BCTX=[
   function(q){return 'Un QCM comporte '+q.n+' questions ; chacune propose 4 réponses dont une seule est correcte. Un élève répond au hasard. Un succès est « donner la bonne réponse ».';},
   function(q){return 'On lance '+q.n+' fois de suite un dé équilibré à six faces. Un succès est « obtenir un 6 ».';},
   function(q){return 'Dans une grande production, chaque pièce est défectueuse avec la probabilité '+fmtP(q.p)+'. On contrôle '+q.n+' pièces prélevées au hasard. Un succès est « trouver une pièce défectueuse ».';},
-  function(q){return 'Une graine germe avec la probabilité '+fmtP(q.p)+'. On plante '+q.n+' graines, de façon indépendante. Un succès est « la graine germe ».';}
+  function(q){return 'Une graine germe avec la probabilité '+fmtP(q.p)+'. On plante '+q.n+' graines, de façon indépendante. Un succès est « la graine germe ».';},
+  function(q){return 'On lance '+q.n+' fois de suite une pièce équilibrée. Un succès est « obtenir pile ».';},
+  function(q){return 'On lance '+q.n+' fois de suite un dé tétraédrique équilibré, dont les faces sont numérotées de 1 à 4. Un succès est « obtenir 4 ».';},
+  function(q){const O=OBJ[q.o];return cap1(O.box)+' contient '+nObj(O,q.nb,0)+' et '+nObj(O,q.nr,1)+'. '+cap1(O.take)+' au hasard, on '+(O.f?'la':'le')+' remet, et on répète '+q.n+' fois. Un succès est « '+O.inf+' '+O.cols[0].s+' ».';}
 ];
 function pathHTML(s){return s.split('').map(function(ch){return ch==='S'?'S':ov('S');}).join(' ');}
 function pathsWith(n,k){
@@ -1320,10 +1548,10 @@ const BERN=numMode({
   label:'Épreuves de Bernoulli',desc:'Répéter n fois une épreuve à deux issues : chemins de l’arbre, exactement k succès, au moins un succès.',target:{facile:40,moyen:60,difficile:90},
   gen(L){
     const kind=pick([['path','paths','prob','prob'],['path','prob','none','atl1'],['prob','atl1','atl2','none']][L.lv]);
-    const ctx=pick([[0,1,2,5,6],[0,1,2,3,5,6],[0,1,2,3,4,5,6]][L.lv]);
+    const ctx=pick([[0,1,2,5,6,7,9],[0,1,2,3,5,6,7,8,9],[0,1,2,3,4,5,6,7,8,9]][L.lv]);
     const o={m:'bern',kind:kind,ctx:ctx};
-    if(ctx===3)o.p=F(1,4);else if(ctx===4)o.p=F(1,6);
-    else if(ctx===2){const n=pick([5,10]);o.nb=rnd(1,n-1);o.nr=n-o.nb;o.p=F(o.nb,n);}
+    if(ctx===3||ctx===8)o.p=F(1,4);else if(ctx===4)o.p=F(1,6);else if(ctx===7)o.p=F(1,2);
+    else if(ctx===2||ctx===9){const n=pick([5,10]);if(ctx===9)o.o=rnd(1,2);o.nb=rnd(1,n-1);o.nr=n-o.nb;o.p=F(o.nb,n);}
     else o.p=pick(L.lv===0?[F(6,10),F(1,2),F(4,10),F(3,10),F(7,10),F(8,10),F(2,10)]:[F(6,10),F(1,2),F(4,10),F(3,10),F(7,10),F(8,10),F(2,10),F(9,10),F(1,10)]);
     o.n=L.lv===2&&(kind==='prob'||kind==='none'||kind==='atl1')&&Math.random()<0.5?4:3;
     if(kind==='path'){const pa=pathsWith(3,rnd(1,2));o.n=3;o.s=pick(pa);}
@@ -1373,15 +1601,21 @@ const BERN=numMode({
 /* ---------- Problème type bac : un énoncé, des questions enchaînées ---------- */
 function bacGen(L){
   const kind=pick([['guide'],['guide','diag'],['diag','chain','chain']][L.lv]);
+  /* Dès le niveau moyen, un problème sur trois porte sur deux urnes (ou sacs, sachets) ou sur une pièce truquée. */
+  const obj=L.lv>0&&Math.random()<0.35;
   let o=null;
-  if(kind==='chain'){
+  if(obj){
+    /* Pour la partie « répétitions », P(E) garde un petit dénominateur (au plus 12), sinon p³ devient illisible. */
+    for(let t=0;t<500;t++){o=objGen(kind==='guide'?1:L.lv,false);if(kind!=='chain'||pVals(o).pE[1]<=12)break;}
+  }
+  else if(kind==='chain'){
     /* P(E) doit avoir une seule décimale pour que la partie « répétitions » reste décimale. */
     for(let t=0;t<4000&&!o;t++){
-      const c=pGen(1,false);
+      const c=pGen(1,false,'pct');
       if(!PCTX[c.ctx].rare&&(c.p*c.s+(100-c.p)*c.y)%1000===0)o=c;
     }
     if(!o)o={ctx:0,p:50,s:80,y:20,comp:false,ask:'E'};
-  }else o=pGen(kind==='guide'?Math.min(L.lv,1):L.lv,false);
+  }else o=pGen(kind==='guide'?Math.min(L.lv,1):L.lv,false,'pct');
   o.m='bac';o.kind=kind;
   return o;
 }
@@ -1393,13 +1627,13 @@ function bacVals(q){
   return [p,fmul(F(3),fmul(fmul(p,p),np)),fcomp(fpow(np,3))];
 }
 function bacLabels(q){
-  const C=PCTX[q.ctx];
+  const C=PX(q);
   if(q.kind==='guide')return [PP(cap(C.c,C.e))+' =',PP(cap(ov(C.c),C.e))+' =',PP(C.e)+' ='];
   if(q.kind==='diag')return [PP(cap(C.c,C.e))+' =',PP(C.e)+' =',PQ(C.e,C.c)+' =',PQ(ov(C.e),ov(C.c))+' ='];
   return [PP(C.e)+' =','Exactement 2 succès =','Au moins 1 succès ='];
 }
 function bacPrompt(q){
-  const C=PCTX[q.ctx],li=function(a){return '<ol class="qs">'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>';};
+  const C=PX(q),li=function(a){return '<ol class="qs">'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>';};
   if(q.kind==='guide'){
     return pIntro(q)+pTree(q,['pa','pna','b1','nb1','b2','nb2'],[])
       +li(['Calcule '+m(PP(cap(C.c,C.e)))+'.','Calcule '+m(PP(cap(ov(C.c),C.e)))+'.','Déduis-en '+m(PP(C.e))+' : '+C.qE+'.']);
@@ -1408,11 +1642,11 @@ function bacPrompt(q){
     return pIntro(q)
       +li(['Calcule '+m(PP(cap(C.c,C.e)))+'.','Calcule '+m(PP(C.e))+' : '+C.qE+'.',C.bpos+' Calcule '+m(PQ(C.e,C.c))+'.',C.bneg+' Calcule '+m(PQ(ov(C.e),ov(C.c)))+'.']);
   }
-  return pIntro(q)+' On choisit trois fois de suite, de façon indépendante, '+C.one+' au hasard. Un succès est « '+C.et+' ».'
+  return pIntro(q)+' '+(C.rep||'On choisit trois fois de suite, de façon indépendante, '+C.one+' au hasard. Un succès est « '+C.et+' ».')
     +li(['Calcule '+m(PP(C.e))+'.','Quelle est la probabilité d’obtenir exactement 2 succès ?','Quelle est la probabilité d’obtenir au moins 1 succès ?']);
 }
 function bacExplain(q){
-  const C=PCTX[q.ctx],v=pVals(q),all=['pa','pna','b1','nb1','b2','nb2'],lf=['ab','anb','nab','nanb'],tr=pTree(q,all,lf,['ab','nab']);
+  const C=PX(q),v=pVals(q),all=['pa','pna','b1','nb1','b2','nb2'],lf=['ab','anb','nab','nanb'],tr=pTree(q,all,lf,['ab','nab']);
   const S=function(n){return '<strong>'+n+'.</strong> ';};
   const l1=S(1)+'P('+cap(C.c,C.e)+') = P('+C.c+') × '+PQ(C.c,C.e)+' = '+dot(v.p,v.s)+' = '+fmtP(v.cE)+'.<br>';
   const l2=S(2)+'P('+cap(ov(C.c),C.e)+') = P('+ov(C.c)+') × '+PQ(ov(C.c),C.e)+' = '+dot(v.np,v.y)+' = '+fmtP(v.ncE)+'.<br>';
@@ -1421,9 +1655,9 @@ function bacExplain(q){
   if(q.kind==='diag'){
     return head+l1
       +S(2)+'P('+C.e+') = P('+cap(C.c,C.e)+') + P('+cap(ov(C.c),C.e)+') = '+fmtP(v.cE)+' + '+dot(v.np,v.y)+' = <strong>'+fmtP(v.pE)+'</strong>.<br>'
-      +S(3)+PQ(C.e,C.c)+' = P('+cap(C.c,C.e)+') / P('+C.e+') = '+fmtP(v.cE)+' / '+fmtP(v.pE)+' = <strong>'+fmtBoth(fdiv(v.cE,v.pE))+'</strong>.<br>'
-      +S(4)+PQ(ov(C.e),ov(C.c))+' = P('+cap(ov(C.c),ov(C.e))+') / P('+ov(C.e)+') = '+fmtP(v.ncnE)+' / '+fmtP(v.pnE)+' = <strong>'+fmtBoth(fdiv(v.ncnE,v.pnE))+'</strong>.'
-      +tr+freqFig(Object.assign({},q,{ask:'pos'}));
+      +S(3)+PQ(C.e,C.c)+' = P('+cap(C.c,C.e)+') / P('+C.e+') = '+fpar(v.cE)+' / '+fpar(v.pE)+' = <strong>'+fmtBoth(fdiv(v.cE,v.pE))+'</strong>.<br>'
+      +S(4)+PQ(ov(C.e),ov(C.c))+' = P('+cap(ov(C.c),ov(C.e))+') / P('+ov(C.e)+') = '+fpar(v.ncnE)+' / '+fpar(v.pnE)+' = <strong>'+fmtBoth(fdiv(v.ncnE,v.pnE))+'</strong>.'
+      +tr+(q.obj===undefined?freqFig(Object.assign({},q,{ask:'pos'})):'');
   }
   const p=v.pE,np=fcomp(p);
   return head+S(1)+'P('+C.e+') = '+fmtP(v.cE)+' + '+fmtP(v.ncE)+' = <strong>'+fmtP(p)+'</strong> (probabilités totales).<br>'
@@ -1433,7 +1667,7 @@ function bacExplain(q){
     +'<p class="legend">Arbre de Bernoulli : chemins à exactement 2 succès en couleur.</p>';
 }
 const BAC=numMode({
-  label:'Problème type bac',desc:'Un énoncé, plusieurs questions enchaînées : arbre, probabilités totales, probabilité d’une cause, répétitions.',target:{facile:90,moyen:150,difficile:210},
+  label:'Problème type bac',desc:'Un énoncé, plusieurs questions enchaînées : arbre, probabilités totales, probabilité d’une cause, répétitions (dépistage, usine, deux urnes…).',target:{facile:90,moyen:150,difficile:210},
   gen:bacGen,vals:bacVals,labels:bacLabels,prompt:bacPrompt,explain:bacExplain
 });
 
@@ -1471,7 +1705,11 @@ const COURS=[
   {lv:2,q:'On répète deux fois, de façon indépendante, le tirage avec remise d’une boule. Au deuxième niveau de l’arbre, les probabilités sont :',ok:'Les mêmes qu’au premier niveau : ce ne sont pas des probabilités conditionnelles',no:['Des probabilités conditionnelles qui dépendent du premier tirage','Toujours égales à 1/2','Égales à 1 moins celles du premier niveau'],
    ex:'Avec remise, la composition de l’urne ne change pas : les deux tirages sont indépendants, donc P(2e = B | 1er = B) = P(2e = B).'},
   {lv:2,q:'On répète 3 fois une épreuve de Bernoulli de probabilité de succès p (q = 1 − p). La probabilité d’obtenir exactement 2 succès est :',ok:'3 × p² × q',no:['p² × q','2 × p² × q','p² × q²'],
-   ex:'Trois chemins comportent 2 succès ('+['SSE','SES','ESS'].map(pathHTML).join(' ; ')+'), chacun de probabilité p² × q : au total 3p²q.'}
+   ex:'Trois chemins comportent 2 succès ('+['SSE','SES','ESS'].map(pathHTML).join(' ; ')+'), chacun de probabilité p² × q : au total 3p²q.'},
+  {lv:1,q:'On tire successivement deux boules d’une urne, sans remise. Au deuxième niveau de l’arbre, les probabilités sont :',ok:'Des probabilités conditionnelles : elles dépendent du résultat du premier tirage',no:['Les mêmes qu’au premier niveau','Toujours égales à 1/2','Égales à 1 moins celles du premier niveau'],
+   ex:'Sans remise, la composition de l’urne change après le premier tirage : avec b blanches sur n boules, P<sub>B</sub>(B) = (b − 1)/(n − 1). Les deux tirages ne sont pas indépendants.'},
+  {lv:2,q:'Une urne contient 3 boules blanches et 2 boules rouges. On tire deux boules sans remise. La probabilité d’obtenir deux boules blanches est :',ok:'3/5 × 2/4 = 3/10',no:['3/5 × 3/5 = 9/25','3/5 × 2/5 = 6/25','3/5 + 2/4 = 11/10'],
+   ex:'1<sup>er</sup> tirage : 3 blanches sur 5. Il reste alors 2 blanches sur 4 boules : P = 3/5 × 2/4 = 6/20 = 3/10. Le résultat 9/25 correspondrait à un tirage avec remise.'}
 ];
 const COURS_KEY=[];COURS.forEach(function(c,i){COURS_KEY.push(i);});
 const COURSM={
